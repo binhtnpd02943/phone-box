@@ -55,3 +55,22 @@ test('launch reports a missing app instead of throwing', async () => {
   const r = await mac.launch({ id: 'x', name: 'Figma', bundleId: 'com.figma.Desktop' });
   assert.deepEqual(r, { ok: false, message: 'Figma chưa được cài trên Mac' });
 });
+
+test('parseMedia reads a tab-separated player line and rejects idle players', async () => {
+  const { parseMedia } = await import('../src/server/mac.ts');
+  assert.deepEqual(parseMedia('Spotify\tplaying\tMidnight City\tM83\tHurry Up\t138\t243\thttps://i.scdn.co/image/x'), {
+    player: 'Spotify', playing: true, title: 'Midnight City', artist: 'M83', album: 'Hurry Up', pos: 138, dur: 243, art: 'https://i.scdn.co/image/x',
+  });
+  assert.equal(parseMedia('Music\tpaused\tSong\tArtist\tAlbum\t5\t200\t').art, null);
+  assert.equal(parseMedia('none'), null);
+  assert.equal(parseMedia('Spotify\tstopped'), null);
+});
+
+test('media() only asks a player that lsappinfo already saw running (never launches one)', async () => {
+  const calls: string[][] = [];
+  const mac = new MacBridge(async (cmd, args) => { calls.push(args); return { ok: true, stdout: 'none', stderr: '' }; });
+  assert.equal(await mac.media([]), null);
+  assert.equal(calls.length, 0);
+  await mac.media(['com.apple.Music']);
+  assert.match(calls[0][1], /application "Music"/);
+});

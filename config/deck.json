@@ -1,26 +1,155 @@
 {
   "port": 8788,
   "apps": [
-    { "id": "antigravity", "name": "Antigravity", "bundleId": "com.google.antigravity", "glow": "#3b82f6" },
-    { "id": "claude", "name": "Claude", "bundleId": "com.anthropic.claudefordesktop", "glow": "#d96b45" },
-    { "id": "vscode", "name": "VS Code", "bundleId": "com.microsoft.VSCode", "glow": "#0284c7" },
-    { "id": "iterm", "name": "iTerm2", "bundleId": "com.googlecode.iterm2", "glow": "#22c55e" },
-    { "id": "chrome", "name": "Google Chrome", "bundleId": "com.google.Chrome", "glow": "#eab308" },
-    { "id": "docker", "name": "Docker Desktop", "bundleId": "com.docker.docker", "glow": "#0ea5e9" },
-    { "id": "spotify", "name": "Spotify", "bundleId": "com.spotify.client", "glow": "#1ed760" },
-    { "id": "tableplus", "name": "TablePlus", "bundleId": "com.tinyapp.TablePlus", "glow": "#f59e0b" },
-    { "id": "postman", "name": "Postman", "bundleId": "com.postmanlabs.mac", "glow": "#ff6c37", "tile": ["#ff8a5c", "#ff6c37", "P"] },
-    { "id": "xcode", "name": "Xcode", "bundleId": "com.apple.dt.Xcode", "glow": "#1e90ff", "tile": ["#4fb3ff", "#1565c0", "X"] }
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "bundleId": "com.google.antigravity",
+      "glow": "#3b82f6"
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "bundleId": "com.anthropic.claudefordesktop",
+      "glow": "#d96b45"
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "bundleId": "com.microsoft.VSCode",
+      "glow": "#0284c7"
+    },
+    {
+      "id": "iterm",
+      "name": "iTerm2",
+      "bundleId": "com.googlecode.iterm2",
+      "glow": "#22c55e"
+    },
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "bundleId": "com.google.Chrome",
+      "glow": "#eab308"
+    },
+    {
+      "id": "docker",
+      "name": "Docker Desktop",
+      "bundleId": "com.docker.docker",
+      "glow": "#0ea5e9"
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "bundleId": "com.spotify.client",
+      "glow": "#1ed760"
+    },
+    {
+      "id": "tableplus",
+      "name": "TablePlus",
+      "bundleId": "com.tinyapp.TablePlus",
+      "glow": "#f59e0b"
+    },
+    {
+      "id": "postman",
+      "name": "Postman",
+      "bundleId": "com.postmanlabs.mac",
+      "glow": "#ff6c37",
+      "tile": [
+        "#ff8a5c",
+        "#ff6c37",
+        "P"
+      ]
+    },
+    {
+      "id": "xcode",
+      "name": "Xcode",
+      "bundleId": "com.apple.dt.Xcode",
+      "glow": "#1e90ff",
+      "tile": [
+        "#4fb3ff",
+        "#1565c0",
+        "X"
+      ]
+    }
   ],
   "actions": [
-    { "id": "act-lock", "name": "Lock Mac", "kind": "lock", "icon": "act_passwords", "glow": "#eab308" },
-    { "id": "act-test", "name": "Run Test Suite", "kind": "shell", "command": "npm test", "cwd": "~/Projects/phone-box", "icon": "act_automator", "glow": "#38bdf8" },
-    { "id": "act-wave", "name": "Sound Output", "kind": "sound-settings", "icon": "act_audio", "glow": "#a855f7" },
-    { "id": "act-kill", "name": "Kill Port :3000", "kind": "kill-port", "port": 3000, "icon": "act_activity", "glow": "#10b981" },
-    { "id": "act-space", "name": "Split Coding Workspace", "kind": "shortcut", "shortcut": "Split Coding Workspace", "icon": "act_mission", "glow": "#64748b" },
-    { "id": "act-shot", "name": "Capture Area to Clipboard", "kind": "screenshot", "icon": "act_screenshot", "glow": "#f59e0b" },
-    { "id": "act-mic", "name": "Toggle Microphone", "kind": "mic", "icon": "act_mic", "glow": "#a855f7" },
-    { "id": "act-shortcut", "name": "Apple Shortcut", "kind": "shortcut", "shortcut": "Start Coding Day", "glow": "#ec4899" },
-    { "id": "act-gh", "name": "Open Repo on GitHub", "kind": "open", "target": "https://github.com", "glow": "#6366f1" }
+    {
+      "id": "act-lock",
+      "name": "Lock Mac",
+      "kind": "lock",
+      "icon": "act_passwords",
+      "glow": "#eab308"
+    },
+    {
+      "id": "act-test",
+      "name": "Run Test Suite",
+      "kind": "shell",
+      "command": "npm test",
+      "cwd": "~/Projects/phone-box",
+      "icon": "act_automator",
+      "glow": "#38bdf8"
+    },
+    {
+      "id": "act-wave",
+      "name": "Sound Output",
+      "kind": "sound-settings",
+      "icon": "act_audio",
+      "glow": "#a855f7"
+    },
+    {
+      "id": "act-kill",
+      "name": "Kill Port :3000",
+      "kind": "kill-port",
+      "port": 3000,
+      "icon": "act_activity",
+      "glow": "#10b981"
+    },
+    {
+      "id": "act-space",
+      "name": "Split Coding Workspace",
+      "kind": "shortcut",
+      "shortcut": "Split Coding Workspace",
+      "icon": "act_mission",
+      "glow": "#64748b"
+    },
+    {
+      "id": "act-shot",
+      "name": "Capture Area to Clipboard",
+      "kind": "screenshot",
+      "icon": "act_screenshot",
+      "glow": "#f59e0b"
+    },
+    {
+      "id": "act-mic",
+      "name": "Toggle Microphone",
+      "kind": "mic",
+      "icon": "act_mic",
+      "glow": "#a855f7"
+    },
+    {
+      "id": "act-shortcut",
+      "name": "Apple Shortcut",
+      "kind": "shortcut",
+      "shortcut": "Start Coding Day",
+      "glow": "#ec4899"
+    },
+    {
+      "id": "act-gh",
+      "name": "Open Repo on GitHub",
+      "kind": "open",
+      "target": "https://github.com",
+      "glow": "#6366f1"
+    }
+  ],
+  "agenda": [
+    {
+      "title": "Sprint Sync",
+      "time": "10:00",
+      "accent": true
+    },
+    {
+      "title": "Techzen Review",
+      "time": "14:30"
+    }
   ]
 }

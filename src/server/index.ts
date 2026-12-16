@@ -10,6 +10,8 @@ export interface DeckConfig {
   port: number;
   apps: Array<AppConfig & { glow: string; tile?: string[]; icon?: string }>;
   actions: Array<ActionConfig & { glow: string; icon?: string }>;
+  agenda?: Array<{ title: string; time: string; accent?: boolean }>;
+  weather?: { lat: number; lon: number };
 }
 
 type Cmd =
@@ -17,7 +19,8 @@ type Cmd =
   | { type: 'action'; id: string }
   | { type: 'volume'; value: number }
   | { type: 'brightness'; value: number }
-  | { type: 'prompt'; id: string; decision: Decision };
+  | { type: 'prompt'; id: string; decision: Decision }
+  | { type: 'media'; cmd: 'toggle' | 'next' | 'prev' };
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -30,6 +33,7 @@ const APPROVAL_TIMEOUT_MS = 120_000;
 // the usage endpoint is the one behind Claude Code's /usage: poll it gently
 const CLAUDE_POLL_MS = 3 * 60_000;
 const ANTIGRAVITY_POLL_MS = 60_000;
+const WEATHER_POLL_MS = 15 * 60_000;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export function loadToken(file = path.resolve('data/token')): string {
@@ -56,6 +60,7 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
     return { type: c.type, value: clampPct(c.value) };
   if (c.type === 'prompt' && typeof c.id === 'string' && (c.decision === 'allow' || c.decision === 'deny'))
     return { type: 'prompt', id: c.id, decision: c.decision };
+  if (c.type === 'media' && (c.cmd === 'toggle' || c.cmd === 'next' || c.cmd === 'prev')) return { type: 'media', cmd: c.cmd };
   return null;
 }
 
@@ -71,8 +76,9 @@ export function createCockpit(opts: {
 
   let state: MacState = {
     running: [], front: null, vol: 0, micMuted: false,
-    bri: null, thermal: 0, out: 'Audio', cpu: 0, ip: mac.lanIp(), ms: null,
+    bri: null, thermal: 0, out: 'Audio', cpu: 0, ip: mac.lanIp(), ms: null, media: null, tempC: null,
   };
+  let runningIds: string[] = [];
 
   const send = (res: http.ServerResponse, event: string, data: unknown) =>
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -102,6 +108,7 @@ export function createCockpit(opts: {
   // ---------- polling (only while a phone is listening) ----------
   async function pollApps() {
     const { running, frontId } = await mac.apps();
+    runningIds = running;
     patch({
       running: running.map(b => appByBundle.get(b)).filter((x): x is string => !!x),
       front: (frontId && appByBundle.get(frontId)) || null,
@@ -110,6 +117,16 @@ export function createCockpit(opts: {
   async function pollSystem() {
     const [v, h] = await Promise.all([mac.volume(), mac.helperStatus()]);
     patch({ vol: v.output, micMuted: v.input === 0, bri: h.bri, thermal: h.thermal, out: h.out, cpu: mac.cpu() });
+  }
+  async function pollMedia() {
+    patch({ media: await mac.media(runningIds) });
+  }
+  async function pollWeather() {
+    if (!cfg.weather) return;
+    const { lat, lon } = cfg.weather;
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`, { signal: AbortSignal.timeout(10_000) });
+    const t = (await r.json())?.current?.temperature_2m;
+    if (typeof t === 'number') patch({ tempC: Math.round(t) });
   }
   async function pollNet() {
     patch({ ip: mac.lanIp(), ms: await mac.latency() });
@@ -120,10 +137,12 @@ export function createCockpit(opts: {
     setInterval(safe(pollApps), base),
     setInterval(safe(pollSystem), base * 2),
     setInterval(safe(pollNet), base * 5),
+    setInterval(safe(pollMedia), base * 2),
+    setInterval(safe(pollWeather), WEATHER_POLL_MS),
     setInterval(safe(pollClaude), CLAUDE_POLL_MS),
     setInterval(safe(pollAntigravity), ANTIGRAVITY_POLL_MS),
   ];
-  const refreshAll = () => Promise.allSettled([pollApps(), pollSystem(), pollNet()]);
+  const refreshAll = () => Promise.allSettled([pollApps().then(pollMedia), pollSystem(), pollNet(), pollWeather()]);
 
   // ---------- commands ----------
   async function runCmd(cmd: Cmd): Promise<{ ok: boolean; message: string }> {
@@ -145,6 +164,11 @@ export function createCockpit(opts: {
       case 'prompt': {
         const ok = approvals.resolve(cmd.id, cmd.decision);
         return { ok, message: !ok ? 'Already answered' : cmd.decision === 'allow' ? 'Approved · Claude Code continues' : 'Denied' };
+      }
+      case 'media': {
+        const ok = !!state.media && await mac.mediaControl(state.media.player, cmd.cmd);
+        await pollMedia();
+        return { ok, message: ok ? '' : 'Nothing is playing on the Mac' };
       }
       case 'brightness': {
         const ok = await mac.setBrightness(cmd.value);
@@ -202,6 +226,7 @@ export function createCockpit(opts: {
         return json(res, 200, {
           apps: cfg.apps.map(({ id, name, glow, tile, icon }) => ({ id, name, glow, tile, icon })),
           actions: cfg.actions.map(({ id, name, glow, icon, kind }) => ({ id, name, glow, icon, kind })),
+          agenda: cfg.agenda ?? [],
         });
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {

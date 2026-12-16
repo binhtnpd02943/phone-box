@@ -1583,7 +1583,7 @@
     function togglePomodoro() {
       state.pomoRunning = !state.pomoRunning;
       renderStage(false);
-      flashHud(state.pomoRunning ? 'Focus Sprint · Mac Do Not Disturb On' : 'Focus Sprint Paused · DND Off', '#f97316');
+      flashHud(state.pomoRunning ? 'Focus Sprint Started' : 'Focus Sprint Paused', '#f97316');
     }
 
     function setPomoPreset(mins) {
@@ -1593,7 +1593,30 @@
       renderStage(false);
     }
 
+    function currentTrack() {
+      if (!TOKEN) return state.tracks[state.trackIdx]; // demo playlist
+      const m = state.media;
+      if (!m) return { title: 'Nothing playing', artist: 'Play something in Spotify or Music', pct: 0, color: '#3f3f46', art: null };
+      return {
+        title: m.title, artist: [m.artist, m.album].filter(Boolean).join(' · '),
+        pct: m.dur ? Math.min(100, Math.round(m.pos / m.dur * 100)) : 0,
+        color: m.player === 'Spotify' ? '#1ed760' : '#fa2d48', art: m.art,
+      };
+    }
+
+    function toggleMedia() {
+      if (TOKEN && !state.media) { flashHud('Play something in Spotify or Music first', '#f59e0b', 'spotify'); return; }
+      state.vinylPlaying = !state.vinylPlaying;
+      renderStage(false);
+      if (TOKEN) api({ type: 'media', cmd: 'toggle' }).then(r => { if (!r.ok) flashHud(r.message, '#f59e0b', 'spotify'); });
+      else flashHud(state.vinylPlaying ? 'Turntable Playing' : 'Turntable Paused', '#1ed760', 'spotify');
+    }
+
     function nextTrack(dir) {
+      if (TOKEN) {
+        api({ type: 'media', cmd: dir > 0 ? 'next' : 'prev' }).then(r => { if (!r.ok) flashHud(r.message, '#f59e0b', 'spotify'); });
+        return;
+      }
       state.trackIdx = (state.trackIdx + dir + state.tracks.length) % state.tracks.length;
       state.vinylPlaying = true;
       renderStage(false);
@@ -1645,19 +1668,16 @@
 
             <div class="flex-1 hw-card rounded-[16px] ${compact ? 'h-[146px]' : 'h-[162px]'} p-3 flex flex-col justify-between min-w-0">
               <div class="flex items-center justify-between gap-1 pb-1.5" style="border-bottom: 1px solid var(--divider)">
-                <span class="text-xs font-semibold text-[#f97316] whitespace-nowrap">Wed · 16 Dec <span class="font-mono font-normal" style="color: var(--ink-3)">· Calendar</span></span>
-                <span class="text-xs font-mono whitespace-nowrap" style="color: var(--ink-3)">28°C</span>
+                <span class="text-xs font-semibold text-[#f97316] whitespace-nowrap">${new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ' ·')}</span>
+                <span class="text-xs font-mono whitespace-nowrap" style="color: var(--ink-3)">${state.tempC == null ? '' : state.tempC + '°C'}</span>
               </div>
 
               <div class="space-y-1.5 my-auto">
+                ${state.agenda.slice(0, 2).map(a => `
                 <div class="hw-row rounded-[8px] px-2 py-1 flex items-center justify-between text-xs gap-1">
-                  <span class="font-medium truncate">Sprint Sync</span>
-                  <span class="font-mono text-[#f97316] shrink-0">10:00</span>
-                </div>
-                <div class="hw-row rounded-[8px] px-2 py-1 flex items-center justify-between text-xs gap-1">
-                  <span class="font-medium truncate">Techzen Review</span>
-                  <span class="font-mono shrink-0" style="color: var(--ink-3)">14:30</span>
-                </div>
+                  <span class="font-medium truncate">${esc(a.title)}</span>
+                  <span class="font-mono shrink-0 ${a.accent ? 'text-[#f97316]' : ''}" style="${a.accent ? '' : 'color: var(--ink-3)'}">${esc(a.time)}</span>
+                </div>`).join('')}
               </div>
 
               <div class="flex items-center justify-between text-xs font-mono pt-1 whitespace-nowrap" style="border-top: 1px solid var(--divider); color: var(--ink-3)">
@@ -1719,7 +1739,6 @@
                 <div>
                   <div class="flex items-center justify-between gap-1">
                     <div class="text-xs font-semibold truncate">Deep Work</div>
-                    <span class="px-1.5 rounded-full text-xs font-mono whitespace-nowrap ${state.pomoRunning ? 'bg-[#f97316]/15 text-[#f97316]' : ''}" style="${state.pomoRunning ? '' : 'color: var(--ink-3)'}">${state.pomoRunning ? 'DND on' : 'DND off'}</span>
                   </div>
                   <div class="flex items-center gap-1 mt-1">
                     <button onclick="setPomoPreset(25)" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-mono cursor-pointer ${state.pomoTotal===1500?'font-bold text-[#f97316]':''}">25m</button>
@@ -1740,14 +1759,14 @@
           </div>
         `;
       } else {
-        const tr = state.tracks[state.trackIdx];
+        const tr = currentTrack();
         const armAngle = state.vinylPlaying ? '24deg' : '2deg';
         const discSize = compact ? 'w-[146px] h-[146px]' : 'w-[168px] h-[168px]';
         bodyHtml = `
           <div class="${anim} flex-1 flex items-center justify-between gap-2.5 min-h-0">
             <div class="relative ${compact ? 'w-[164px]' : 'w-[190px]'} h-[172px] flex items-center justify-center shrink-0">
               <div class="vinyl-disc ${!state.vinylPlaying ? 'vinyl-paused' : ''} ${discSize} rounded-full flex items-center justify-center relative">
-                <div class="w-[64px] h-[64px] rounded-full flex items-center justify-center border-2 border-black/40 shadow-inner" style="background: radial-gradient(circle at 30% 30%, #fff6 0, transparent 40%), conic-gradient(from 40deg, ${tr.color}, #111 35%, ${tr.color} 60%, #000 85%, ${tr.color})">
+                <div class="w-[64px] h-[64px] rounded-full flex items-center justify-center border-2 border-black/40 shadow-inner" style="${tr.art ? `background: url('${esc(tr.art)}') center/cover` : `background: radial-gradient(circle at 30% 30%, #fff6 0, transparent 40%), conic-gradient(from 40deg, ${tr.color}, #111 35%, ${tr.color} 60%, #000 85%, ${tr.color})`}">
                   <div class="w-[9px] h-[9px] rounded-full bg-[#111114] border border-white/30"></div>
                 </div>
               </div>
@@ -1770,11 +1789,11 @@
               </div>
 
               <div class="min-w-0">
-                <div class="text-sm font-semibold truncate">${tr.title}</div>
-                <div class="text-xs truncate mt-0.5" style="color: var(--ink-2)">${tr.artist}</div>
+                <div class="text-sm font-semibold truncate">${esc(tr.title)}</div>
+                <div class="text-xs truncate mt-0.5" style="color: var(--ink-2)">${esc(tr.artist)}</div>
                 <div class="mt-2">
                   <div class="h-[5px] rounded-full overflow-hidden" style="background: var(--track-bg)">
-                    <div class="h-full rounded-full bg-[#1ed760]" style="width: ${tr.pct}%"></div>
+                    <div id="vinyl-bar" class="h-full rounded-full bg-[#1ed760]" style="width: ${tr.pct}%"></div>
                   </div>
                 </div>
               </div>
@@ -1783,7 +1802,7 @@
                 <button onclick="nextTrack(-1)" class="h-[32px] rounded-[9px] hw-row flex items-center justify-center cursor-pointer active:scale-95">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
                 </button>
-                <button onclick="state.vinylPlaying=!state.vinylPlaying;renderStage(false);flashHud(state.vinylPlaying?'Turntable Playing':'Turntable Paused', '#1ed760', 'spotify');"
+                <button onclick="toggleMedia()"
                   class="h-[32px] rounded-[9px] bg-[#1ed760] text-[#09090b] font-semibold text-xs flex items-center justify-center cursor-pointer shadow-sm active:scale-95">
                   ${state.vinylPlaying ? 'Pause' : 'Play'}
                 </button>
@@ -1832,7 +1851,8 @@
       return t;
     })();
     const THERMAL = [['Cool', '#10b981'], ['Warm', '#f59e0b'], ['Hot', '#f97316'], ['Critical', '#ef4444']];
-    Object.assign(state, { ip: '', ms: null, thermal: 0, outName: 'Audio', macBri: null, prompts: [] });
+    Object.assign(state, { ip: '', ms: null, thermal: 0, outName: 'Audio', macBri: null, prompts: [], media: null, tempC: null,
+      agenda: [{ title: 'Sprint Sync', time: '10:00', accent: true }, { title: 'Techzen Review', time: '14:30' }] });
 
     function fmtCountdown(iso) {
       const ms = Date.parse(iso) - Date.now();
@@ -1964,6 +1984,23 @@
         if (state.mode === 'macros') renderStage(false);
       }
       if (!scrubbing) document.querySelectorAll('.strip-slot').forEach(el => { el.innerHTML = renderSystemStrip(); });
+      const onStandby = state.mode === 'standby' && !state.cliPrompt && !state.cliDone;
+      if ('media' in s) {
+        const prev = state.media, m = s.media;
+        state.media = m;
+        state.vinylPlaying = !!m?.playing;
+        const sameTrack = prev && m && prev.title === m.title && prev.playing === m.playing && prev.art === m.art;
+        // progress-only updates touch the bar, so the spinning record doesn't restart every 2s
+        if (onStandby && state.standbyFace === 'vinyl') {
+          const bar = document.getElementById('vinyl-bar');
+          if (sameTrack && bar) bar.style.width = currentTrack().pct + '%';
+          else renderStage(false);
+        }
+      }
+      if ('tempC' in s) {
+        state.tempC = s.tempC;
+        if (onStandby && state.standbyFace === 'flip') renderStage(false);
+      }
     }
 
     function connect() {
@@ -1991,6 +2028,7 @@
           id: a.id, iconKey: a.icon || null, name: a.name, glow: a.glow, glowSoft: withAlpha(a.glow, 0.4), msg: a.name,
         }));
         state.frontApp = null;
+        state.agenda = cfg.agenda;
         return true;
       } catch {
         return false;
@@ -2015,6 +2053,13 @@
     (async () => {
       const kiosk = params.get('frame') !== '1';
       if (kiosk) {
+        const DRIFT = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1]];
+        const OLED_SHIFT_MS = 60_000;
+        let drift = 0;
+        setInterval(() => {
+          const [dx, dy] = DRIFT[++drift % DRIFT.length];
+          document.getElementById('glass-inner').style.transform = `translate(${dx}px, ${dy}px)`;
+        }, OLED_SHIFT_MS);
         document.documentElement.classList.add('kiosk');
         addEventListener('resize', fitKiosk);
         fitKiosk();

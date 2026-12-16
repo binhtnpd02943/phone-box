@@ -36,9 +36,13 @@ Edit `config/deck.json` and restart the daemon.
 | `open` | Opens a URL or file in `target` |
 | `sound-settings` | Opens Sound settings |
 
+- `agenda`: the two items shown on the StandBy flip clock: `{ "title", "time", "accent" }`.
+- `weather` (optional): `{ "lat": 10.78, "lon": 106.70 }`. When set, the flip clock shows the temperature from Open-Meteo.
+
 ## macOS permissions
 
 - **Brightness** works only on the built-in display. It uses `bin/mac-helper`, which is compiled from `src/server/mac-helper.swift` on the first run.
+- **Spotify / Music**: the first time the Vinyl face reads or controls the player, macOS asks to allow automation. Click Allow.
 - **Shortcuts** that control other apps ask for permission the first time they run.
 
 ## Test

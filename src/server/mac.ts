@@ -45,6 +45,22 @@ export function parseVolumeSettings(s: string) {
 export const parsePids = (s: string) =>
   [...new Set(s.split(/\s+/).filter(x => /^\d+$/.test(x)).map(Number))];
 
+export interface Media {
+  player: string; playing: boolean; title: string; artist: string; album: string; pos: number; dur: number; art: string | null;
+}
+
+/** "Spotify<TAB>playing<TAB>title<TAB>artist<TAB>album<TAB>pos<TAB>dur<TAB>artUrl" -> Media, null when idle. */
+export function parseMedia(line: string): Media | null {
+  const [player, st, title, artist, album, pos, dur, art] = line.trim().split('\t');
+  if (!title || (st !== 'playing' && st !== 'paused')) return null;
+  return { player, playing: st === 'playing', title, artist: artist ?? '', album: album ?? '', pos: Number(pos) || 0, dur: Number(dur) || 0, art: art || null };
+}
+
+const PLAYERS: Record<string, { name: string; durDivisor: number; art: string }> = {
+  'com.spotify.client': { name: 'Spotify', durDivisor: 1000, art: 'artwork url of t' },
+  'com.apple.Music': { name: 'Music', durDivisor: 1, art: '""' },
+};
+
 export const clampPct = (v: unknown, min = 0, max = 100) =>
   Math.round(Math.min(max, Math.max(min, Number(v))));
 
@@ -55,6 +71,7 @@ export interface MacState {
   vol: number; micMuted: boolean;
   bri: number | null; thermal: number; out: string;
   cpu: number; ip: string; ms: number | null;
+  media: Media | null; tempC: number | null;
 }
 
 const HELPER = path.resolve('bin/mac-helper');
@@ -128,6 +145,26 @@ export class MacBridge {
       s.on('timeout', () => { s.destroy(); resolve(null); });
       s.on('error', () => resolve(null));
     });
+  }
+
+  /** Asks only a player that is already running: `tell application` would launch it. */
+  async media(runningBundleIds: string[]): Promise<Media | null> {
+    const id = Object.keys(PLAYERS).find(b => runningBundleIds.includes(b));
+    if (!id) return null;
+    const p = PLAYERS[id];
+    const script = `tell application "${p.name}"
+  if player state is stopped then return "${p.name}" & tab & "stopped"
+  set t to current track
+  return "${p.name}" & tab & (player state as text) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (round (player position)) & tab & (round ((duration of t) / ${p.durDivisor})) & tab & ${p.art}
+end tell`;
+    const r = await this.runner('/usr/bin/osascript', ['-e', script]);
+    return r.ok ? parseMedia(r.stdout) : null;
+  }
+
+  async mediaControl(player: string, cmd: 'toggle' | 'next' | 'prev') {
+    if (!Object.values(PLAYERS).some(p => p.name === player)) return false;
+    const verb = { toggle: 'playpause', next: 'next track', prev: 'previous track' }[cmd];
+    return (await this.runner('/usr/bin/osascript', ['-e', `tell application "${player}" to ${verb}`])).ok;
   }
 
   async launch(app: AppConfig) {
