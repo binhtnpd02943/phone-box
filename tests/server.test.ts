@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createCockpit, parseCmd, tokenMatches, type DeckConfig } from '../src/server/index.ts';
 import { MacBridge, type Runner } from '../src/server/mac.ts';
+import type { AntigravityReader, ClaudeReader } from '../src/server/quota.ts';
 
 const cfg: DeckConfig = {
   port: 0,
@@ -18,7 +19,10 @@ async function start(runner: Runner) {
   fs.writeFileSync(path.join(publicDir, 'index.html'), '<h1>deck</h1>');
   const calls: string[][] = [];
   const mac = new MacBridge(async (cmd, args, t) => { calls.push([cmd, ...args]); return runner(cmd, args, t); });
-  const c = createCockpit({ cfg, token: TOKEN, mac, publicDir, pollMs: 60_000 });
+  // quota readers stubbed: tests must not hit Anthropic or read the Keychain
+  const claude = { last: { email: '', org: '', plan: 'Claude', session: null, weekly: null, scoped: null, error: null, updatedAt: Date.now() }, refresh: async () => claude.last } as unknown as ClaudeReader;
+  const antigravity = { last: { plan: 'Antigravity', groups: [], running: false, error: null, updatedAt: null }, refresh: async () => antigravity.last } as unknown as AntigravityReader;
+  const c = createCockpit({ cfg, token: TOKEN, mac, publicDir, pollMs: 60_000, claude, antigravity });
   await new Promise<void>(r => c.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(c.server.address() as { port: number }).port}`;
   return { ...c, base, calls };

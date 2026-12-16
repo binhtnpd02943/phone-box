@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { ApprovalQueue, hookOutput, type Decision } from './approvals.ts';
+import { AntigravityReader, ClaudeReader } from './quota.ts';
 import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
 
 export interface DeckConfig {
@@ -26,6 +27,9 @@ const MAX_BODY = 4096;
 // hook input carries the whole tool_input (a Write can hold a large file)
 const MAX_HOOK_BODY = 8 * 1024 * 1024;
 const APPROVAL_TIMEOUT_MS = 120_000;
+// the usage endpoint is the one behind Claude Code's /usage: poll it gently
+const CLAUDE_POLL_MS = 3 * 60_000;
+const ANTIGRAVITY_POLL_MS = 60_000;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export function loadToken(file = path.resolve('data/token')): string {
@@ -55,7 +59,10 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   return null;
 }
 
-export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacBridge; publicDir?: string; pollMs?: number }) {
+export function createCockpit(opts: {
+  cfg: DeckConfig; token: string; mac?: MacBridge; publicDir?: string; pollMs?: number;
+  claude?: ClaudeReader; antigravity?: AntigravityReader;
+}) {
   const { cfg, token } = opts;
   const mac = opts.mac ?? new MacBridge();
   const publicDir = path.resolve(opts.publicDir ?? 'public');
@@ -81,6 +88,16 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
 
   const toast = (ok: boolean, message: string) => broadcast('toast', { ok, message });
   const approvals = new ApprovalQueue(cards => broadcast('prompts', cards));
+  const claude = opts.claude ?? new ClaudeReader();
+  const antigravity = opts.antigravity ?? new AntigravityReader();
+  const quota = () => ({ claude: claude.last, antigravity: antigravity.last });
+  let quotaSent = '';
+  function sendQuota() {
+    const q = JSON.stringify(quota());
+    if (q !== quotaSent) { quotaSent = q; broadcast('quota', quota()); }
+  }
+  const pollClaude = () => claude.refresh().then(sendQuota);
+  const pollAntigravity = () => antigravity.refresh().then(sendQuota);
 
   // ---------- polling (only while a phone is listening) ----------
   async function pollApps() {
@@ -103,6 +120,8 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
     setInterval(safe(pollApps), base),
     setInterval(safe(pollSystem), base * 2),
     setInterval(safe(pollNet), base * 5),
+    setInterval(safe(pollClaude), CLAUDE_POLL_MS),
+    setInterval(safe(pollAntigravity), ANTIGRAVITY_POLL_MS),
   ];
   const refreshAll = () => Promise.allSettled([pollApps(), pollSystem(), pollNet()]);
 
@@ -194,7 +213,11 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
         send(res, 'state', state);
         send(res, 'prompts', approvals.list());
+        send(res, 'quota', quota());
         refreshAll();
+        // first phone of the day: read quota now instead of waiting for the next tick
+        if (Date.now() - (claude.last.updatedAt ?? 0) > CLAUDE_POLL_MS) pollClaude().catch(() => {});
+        pollAntigravity().catch(() => {});
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/cmd') {

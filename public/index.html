@@ -946,7 +946,7 @@
       const items = [
         { id: 'apps',    label: 'Mac Apps', badge: String(runningCount), alert: false, iconKey: 'nav_apps' },
         { id: 'macros',  label: 'Actions',  badge: '8',                  alert: false, iconKey: 'nav_actions' },
-        { id: 'quota',   label: 'AI Quota', badge: '10%',                alert: true,  iconKey: 'nav_quota' },
+        { id: 'quota',   label: 'AI Quota', badge: quotaBadge().text,    alert: quotaBadge().alert, iconKey: 'nav_quota' },
         { id: 'standby', label: 'StandBy',  badge: '3',                  alert: false, iconKey: 'nav_standby' }
       ];
 
@@ -1405,12 +1405,13 @@
               <img src="${REAL_ICONS.antigravity}" class="w-[20px] h-[20px] rounded-[5px] shadow-sm shrink-0" alt="" />
               <span class="text-xs font-semibold whitespace-nowrap">Antigravity</span>
             </div>
-            <span class="px-1.5 py-0.5 rounded-full text-xs font-mono font-medium bg-[#10b981]/12 text-[#10b981] whitespace-nowrap shrink-0 flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Live
+            <span class="px-1.5 py-0.5 rounded-full text-xs font-mono font-medium ${state.antigravity.running === false ? 'bg-zinc-500/12' : 'bg-[#10b981]/12 text-[#10b981]'} whitespace-nowrap shrink-0 flex items-center gap-1" style="${state.antigravity.running === false ? 'color: var(--ink-3)' : ''}">
+              <span class="w-1.5 h-1.5 rounded-full ${state.antigravity.running === false ? 'bg-zinc-400' : 'bg-[#10b981]'}"></span>${state.antigravity.running === false ? 'Offline' : 'Live'}
             </span>
           </div>
 
           <div class="space-y-1.5 my-auto">
+            ${state.antigravity.buckets.length ? '' : `<div class="text-xs text-center" style="color: var(--ink-3)">Open Antigravity on the Mac<br>to read its quota</div>`}
             ${state.antigravity.buckets.map(b => `
               <div class="space-y-1">
                 <div class="text-xs font-semibold leading-none whitespace-nowrap" style="color: var(--ink-2)">${b.group}</div>
@@ -1421,7 +1422,7 @@
                       <div class="hw-row rounded-[8px] px-2 py-1 flex items-center justify-between gap-2">
                         <div class="leading-tight min-w-0">
                           <div class="text-xs font-medium whitespace-nowrap" style="color: var(--ink-1)">${r.label}</div>
-                          <div class="text-xs font-mono whitespace-nowrap" style="color: var(--ink-3)">${r.reset}</div>
+                          <div class="text-xs font-mono whitespace-nowrap" style="color: var(--ink-3)">${r.resetsAt ? fmtCountdown(r.resetsAt) : r.reset}</div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <span class="text-xs font-mono font-bold tabular ${warn ? 'text-[#d97706]' : ''}" style="${!warn ? 'color:' + (r.gated ? 'var(--ink-3)' : 'var(--ink-1)') : ''}">${r.left}%</span>
@@ -1477,7 +1478,7 @@
                   Info
                 </button>
                 <button onclick="state.activeClaudeIdx=(state.activeClaudeIdx+1)%state.claudeAccounts.length;renderStage(false);flashHud('Switched Claude account', '#d96b45', 'claude');" class="px-1.5 py-0.5 rounded-[5px] hw-row text-xs font-mono cursor-pointer">
-                  ${state.activeClaudeIdx + 1}/2
+                  ${state.activeClaudeIdx + 1}/${state.claudeAccounts.length}
                 </button>
               </div>
             </div>
@@ -1507,9 +1508,9 @@
               <div class="text-xs font-mono mt-0.5 leading-none whitespace-nowrap" style="color: var(--ink-3)">${cl.weeklyReset}</div>
             </div>
 
-            <div>
+            <div class="${cl.scopedLabel === null ? 'hidden' : ''}">
               <div class="flex items-center justify-between text-xs mb-0.5 whitespace-nowrap">
-                <span class="font-medium">Weekly Fable</span>
+                <span class="font-medium">${cl.scopedLabel ?? 'Weekly Fable'}</span>
                 <span class="font-mono font-bold tabular">${cl.fableUsed}%</span>
               </div>
               <div class="h-[5px] rounded-full overflow-hidden" style="background: var(--track-bg)">
@@ -1521,7 +1522,7 @@
 
           <div class="pt-1 flex items-center justify-between text-xs font-mono whitespace-nowrap" style="border-top: 1px solid var(--divider); color: var(--ink-3)">
             <span>${cl.signIn}</span>
-            <span class="text-[#10b981] font-semibold">CLI Active</span>
+            ${cl.error ? `<span class="text-[#f59e0b] font-semibold truncate ml-2">${esc(cl.error)}</span>` : `<span class="text-[#10b981] font-semibold">CLI Active</span>`}
           </div>
         </div>
       `;
@@ -1660,8 +1661,8 @@
               </div>
 
               <div class="flex items-center justify-between text-xs font-mono pt-1 whitespace-nowrap" style="border-top: 1px solid var(--divider); color: var(--ink-3)">
-                <span>Gem 10%</span>
-                <span class="text-[#10b981]">Claude 92%</span>
+                <span>Gem ${agLeft(/gemini/i) ?? '–'}%</span>
+                <span class="text-[#10b981]">Claude ${100 - (state.claudeAccounts[state.activeClaudeIdx]?.sessionUsed ?? 0)}%</span>
               </div>
             </div>
           </div>
@@ -1833,6 +1834,48 @@
     const THERMAL = [['Cool', '#10b981'], ['Warm', '#f59e0b'], ['Hot', '#f97316'], ['Critical', '#ef4444']];
     Object.assign(state, { ip: '', ms: null, thermal: 0, outName: 'Audio', macBri: null, prompts: [] });
 
+    function fmtCountdown(iso) {
+      const ms = Date.parse(iso) - Date.now();
+      if (!(ms > 0)) return 'Resetting soon';
+      const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), hh = Math.floor(m % 1440 / 60);
+      return d ? `Resets in ${d}d ${hh}h` : `Resets in ${hh}h ${m % 60}m`;
+    }
+    function fmtResetAt(iso, withDay) {
+      if (!iso) return '';
+      const t = new Date(iso);
+      const time = t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return withDay ? `${t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${time}` : `Resets at ${time}`;
+    }
+    function agLeft(re) {
+      const rows = state.antigravity.buckets.filter(b => re.test(b.group)).flatMap(b => b.rows).filter(r => !r.gated);
+      return rows.length ? Math.min(...rows.map(r => r.left)) : null;
+    }
+    function quotaBadge() {
+      const cl = state.claudeAccounts[state.activeClaudeIdx] || {};
+      const lefts = state.antigravity.buckets.flatMap(b => b.rows).filter(r => !r.gated).map(r => r.left)
+        .concat([cl.sessionUsed, cl.weeklyUsed].filter(v => typeof v === 'number').map(v => 100 - v));
+      const min = lefts.length ? Math.min(...lefts) : 100;
+      return { text: min + '%', alert: min <= 15 };
+    }
+
+    function applyQuota(q) {
+      const c = q.claude;
+      state.claudeAccounts = [{
+        signIn: 'Claude AI', email: c.email || '—', org: c.org || '—', plan: c.plan, error: c.error,
+        sessionUsed: c.session?.used ?? 0, sessionReset: fmtResetAt(c.session?.resetsAt, false),
+        weeklyUsed: c.weekly?.used ?? 0, weeklyReset: fmtResetAt(c.weekly?.resetsAt, true),
+        scopedLabel: c.scoped?.label ?? null, fableUsed: c.scoped?.used ?? 0, fableReset: fmtResetAt(c.scoped?.resetsAt, true),
+      }];
+      state.activeClaudeIdx = 0;
+      const a = q.antigravity;
+      state.antigravity = {
+        model: a.plan, running: a.running,
+        buckets: a.groups.map(g => ({ group: g.group, rows: g.rows.map(r => ({ ...r, reset: r.gated ? 'Locked by weekly' : '' })) })),
+      };
+      renderConsole();
+      if (state.mode === 'quota' && !state.cliPrompt && !state.cliDone) renderStage(false);
+    }
+
     function answerPrompt(decision) {
       const p = state.prompts[0];
       if (!p || !TOKEN) {
@@ -1928,6 +1971,7 @@
       let wasDown = false;
       es.addEventListener('state', e => applyMac(JSON.parse(e.data)));
       es.addEventListener('prompts', e => applyPrompts(JSON.parse(e.data)));
+      es.addEventListener('quota', e => applyQuota(JSON.parse(e.data)));
       es.addEventListener('toast', e => { const t = JSON.parse(e.data); flashHud(t.message, t.ok ? '#10b981' : '#ef4444'); });
       es.onopen = () => { if (wasDown) flashHud('Mac connected', '#10b981'); wasDown = false; };
       es.onerror = () => { if (!wasDown) flashHud('Reconnecting to Mac…', '#f59e0b'); wasDown = true; };
