@@ -65,7 +65,179 @@
 **Interfaces:**
 - Consumes: `docs/mockups/iphone-x-streamdeck-v10.html` (contains `const REAL_ICONS = {...};` with 22 WebP data URIs).
 - Produces:
-  - `src/shared/types.ts`: `DeckConfig`, `MacAppConfig`, `ActionKeyConfig`, `AgendaItem`, `QuotaSnapshot`, `HydratedQuotaState`, `SystemTelemetry`, `MediaState`, `CliPromptPayload`, `FullCockpitState`, `ClientToServerMessage`, `ServerToClientMessage`.
+  - `src/shared/types.ts` (exact shared contract consumed verbatim by Tasks 2–7):
+    ```typescript
+    export interface MacAppConfig {
+      id: string;
+      name: string;
+      appNames: string[];
+      icon: string;
+      glow: string;
+      glowSoft: string;
+    }
+
+    export type ActionKind =
+      | 'switch-claude'
+      | 'shell'
+      | 'audio-route'
+      | 'kill-port'
+      | 'split-workspace'
+      | 'screenshot'
+      | 'toggle-mic'
+      | 'toggle-cam';
+
+    export interface ActionKeyConfig {
+      id: string;
+      name: string;
+      kind: ActionKind;
+      icon: string;
+      glow: string;
+      glowSoft: string;
+      command?: string;
+      port?: number;
+      toastMessage: string;
+    }
+
+    export interface AgendaItem {
+      title: string;
+      time: string;
+      accent?: boolean;
+    }
+
+    export interface DeckConfig {
+      port: number;
+      hostLabel: string;
+      weatherTempC: number;
+      displayKelvin: string;
+      macApps: MacAppConfig[];
+      actionKeys: ActionKeyConfig[];
+      agenda: AgendaItem[];
+    }
+
+    export interface AntigravityRow {
+      label: string;
+      resetsAt: string;
+      left: number;
+      gated: boolean;
+      gatedLabel?: string;
+    }
+
+    export interface AntigravityBucketGroup {
+      group: string;
+      rows: AntigravityRow[];
+    }
+
+    export interface ClaudeAccountQuota {
+      signIn: string;
+      email: string;
+      org: string;
+      plan: string;
+      sessionUsed: number;
+      sessionResetsAt: string;
+      weeklyUsed: number;
+      weeklyResetsAt: string;
+      fableUsed: number;
+      fableResetsAt: string;
+    }
+
+    export interface QuotaSnapshot {
+      antigravity: {
+        model: string;
+        buckets: AntigravityBucketGroup[];
+      };
+      activeClaudeIdx: number;
+      claudeAccounts: ClaudeAccountQuota[];
+    }
+
+    export interface HydratedQuotaState {
+      antigravity: {
+        model: string;
+        capHits: number;
+        buckets: Array<{
+          group: string;
+          rows: Array<{ label: string; reset: string; left: number; gated: boolean }>;
+        }>;
+      };
+      activeClaudeIdx: number;
+      claudeAccounts: Array<{
+        signIn: string;
+        email: string;
+        org: string;
+        plan: string;
+        sessionUsed: number;
+        sessionReset: string;
+        weeklyUsed: number;
+        weeklyReset: string;
+        fableUsed: number;
+        fableReset: string;
+      }>;
+      badge: { text: string; alert: boolean };
+    }
+
+    export interface SystemTelemetry {
+      wifiBand: string;
+      lanIp: string;
+      lanIpShort: string;
+      wifiPct: number;
+      cpuLoad: number;
+      tempC: number;
+      audioLabel: string;
+      volume: number;
+      brightness: number;
+      displayKelvin: string;
+      micMuted: boolean;
+      camOn: boolean;
+    }
+
+    export interface MediaState {
+      player: 'Spotify' | 'Music' | 'Idle';
+      playing: boolean;
+      title: string;
+      artist: string;
+      timeLabel: string;
+      pct: number;
+      color: string;
+    }
+
+    export interface CliPromptPayload {
+      id: string;
+      command: string;
+      cwd: string;
+      account: string;
+      createdAt: number;
+    }
+
+    export interface FullCockpitState {
+      hostLabel: string;
+      weatherTempC: number;
+      macApps: Array<MacAppConfig & { running: boolean }>;
+      frontAppId: string | null;
+      actionKeys: ActionKeyConfig[];
+      agenda: AgendaItem[];
+      telemetry: SystemTelemetry;
+      media: MediaState;
+      quota: HydratedQuotaState;
+      cliPrompt: CliPromptPayload | null;
+    }
+
+    export type ClientToServerMessage =
+      | { type: 'ping' }
+      | { type: 'tap_app'; id: string }
+      | { type: 'tap_action'; id: string }
+      | { type: 'set_volume'; value: number }
+      | { type: 'set_brightness'; value: number }
+      | { type: 'cycle_claude' }
+      | { type: 'media_cmd'; cmd: 'toggle' | 'next' | 'prev' }
+      | { type: 'resolve_cli_prompt'; id: string; decision: 'approve' | 'deny' }
+      | { type: 'copy_ip' };
+
+    export type ServerToClientMessage =
+      | { type: 'pong' }
+      | { type: 'full_state'; state: FullCockpitState }
+      | { type: 'state_patch'; patch: Partial<FullCockpitState> }
+      | { type: 'cli_prompt'; prompt: CliPromptPayload | null }
+      | { type: 'toast'; message: string; color: string; icon?: string };
+    ```
   - `src/server/config-store.ts`:
     - `formatResetCountdown(resetsAtIso: string, nowMs?: number): string`
     - `computeLowestQuotaBadge(quota: QuotaSnapshot): { text: string; alert: boolean }`
