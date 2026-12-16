@@ -1,176 +1,179 @@
-# PhoneBox Mac — iPhone X Stream Deck + & AI Desk Cockpit Design Spec
+# PhoneBox Mac: iPhone X Desk Cockpit (As-Built Spec)
 
-**Date:** 2026-12-16  
-**Target Device:** Spare iPhone X (`iOS 16.7.x`, `812 × 375 pt` / `2436 × 1125 px` Super Retina OLED, Landscape)  
-**Host Machine:** macOS (Apple Silicon, Node.js `v24.22+`)  
-**Approved Visual Reference:** `docs/mockups/iphone-x-streamdeck-v10.html` (**Locked V.10**)
-
----
-
-## 1. Intent & Why
-
-The owner has a spare **iPhone X** sitting permanently on their desk beside a MacBook Pro and wants to turn it into a dedicated, tactile **macOS Control Deck & AI Quota Cockpit** inspired by `ersinkoc/phonebox` and **Elgato Stream Deck +**, crafted specifically for their daily coding workflow.
-
-Because the iPhone X stops at **iOS 16.7.x**, it missed Apple's native iOS 17 `StandBy` mode by one hardware generation despite having a gorgeous Super Retina OLED screen, and sideloading native `.ipa` apps with a free Apple ID suffers from a 7-day certificate expiration. This project gives the iPhone X a permanent, zero-expiration full-screen desk cockpit with Senior UI/UX hardware craft — launching Mac apps in one tap, controlling Mac audio/brightness, monitoring **Antigravity** and **Claude** usage quotas in real time, approving **Claude Code CLI** commands by touch, and acting as a rich 3-face `StandBy` desk clock/turntable when idle.
+**Updated:** 2026-12-16. This spec describes what was built and merged to `main` (v0.1–v0.4).
+**Device:** spare iPhone X running iOS 16.7.10 in landscape (812 × 375 pt), connected over Wi-Fi.
+**Host:** MacBook (Apple Silicon) with Node.js 24.
+**Visual reference:** `docs/mockups/iphone-x-streamdeck-v11.html` (V.11 = locked V.10 plus the post-research changes listed in §8).
+**Superseded:** the first version of this spec and `docs/superpowers/plans/2026-12-16-iphone-x-desk-cockpit.md`. They are kept in git history only.
 
 ---
 
-## 2. Goals, Non-Goals & Anti-Goals
+## 1. Intent
 
-### Goals
-1. **100% Visual & Interactive Fidelity to Locked V.10 (`docs/mockups/iphone-x-streamdeck-v10.html`):**
-   - **Dual Native Hardware Themes:** Studio **Light Mode** (frosted porcelain surfaces, pearl-silver key sockets, crisp slate ink) and Obsidian **Dark Mode** (true OLED black, backlit key sockets), switchable in 1 tap.
-   - **Touch-Zone & Swipe Collapsible Left Rail (`154px ⇄ 58px`, Zero Chevron Icon):** Touching the clock/`MacBook Pro` header or any empty rail zone (or swiping horizontally left/right) smoothly collapses/expands the sidebar. In Compact (`58px`) mode, only **Real-Life 3D Icons + Corner Badges** + compact live clock + 1-tap 3D Day/Night toggle appear, allowing the main content stage and `1:1` Stream Deck keys to scale up automatically.
-   - **Pre-Bundled Static Real-Life 3D Icon Pack:** Uses curated, pre-baked static 3D icons (`public/icons/*.webp` or configured image URLs/files) across Sidebar navigation, Theme switcher, `Mac Apps`, and `Actions` — **no heavy `/Applications` `.icns` scanning at runtime**.
-2. **Mac Quick App Launcher (`Mac Apps` — `4 × 2` Full-Bleed `1:1` Keys):**
-   - Full-bleed optical acrylic keys with **zero text labels underneath**.
-   - Tapping launches or focuses the configured macOS application (`Antigravity`, `Claude`, `VS Code`, `iTerm2`, `Google Chrome`, `Docker`, `Spotify`, `TablePlus` by default, editable via `config/deck.json`).
-   - Live running status LED dots (green = running, glowing white ring + color-matched key underglow = frontmost active app on Mac) + Dynamic Island HUD confirmation toast.
-3. **Tactile Action Deck (`Actions` — `4 × 2` Full-Bleed `1:1` Keys):**
-   - 8 real-life 3D optical keys for frequent developer/desk actions:
-     1. **Switch Claude Profile** (cycles active Claude account profile)
-     2. **Run Project Command / Test Suite** (configurable terminal/macro trigger)
-     3. **Route Audio Output** (cycles or opens audio output routing)
-     4. **Kill Port `:3000`** (terminates stuck dev server port on Mac, configurable port list)
-     5. **Split Coding Workspace** (arranges frontmost IDE + Terminal windows via AppleScript)
-     6. **Capture Retina Region to Clipboard** (`screencapture -ic` interactive region capture on Mac)
-     7. **Toggle Microphone Mute** (mutes/unmutes macOS input volume with live red/green LED indicator)
-     8. **Toggle Camera / Quick FaceTime Check** (toggles camera preview/app state)
-4. **Dedicated 4-Bay Mac `System Strip` (on `Mac Apps` & `Actions`):**
-   - Strictly Mac hardware telemetry & touch controls (**no AI metrics in this strip**):
-     - **Wi-Fi:** Active SSID/band & local LAN IP suffix (tap copies full LAN IP to Mac clipboard).
-     - **System:** Live Apple Silicon CPU load % & thermal indicator.
-     - **AirPods / Audio:** Live macOS output device label + smooth **touch-scrubbable volume slider** (`0–100%`).
-     - **Display:** Color-temp label + smooth **touch-scrubbable Mac display brightness slider** (`5–100%`).
-5. **Full-Height `AI Quota` Tab (`Antigravity` + `Claude`) & Live CLI Permission Interrupt:**
-   - **Antigravity Card:** Displays `Gemini Models` (`Weekly limit`, `5h limit`) and `Claude & GPT models` (`Weekly limit`, `5h limit` + weekly-cap lock state) with remaining `%`, circular progress rings, cap-hit count badge, and live ticking reset countdowns; sidebar `AI Quota` corner badge highlights the lowest active critical bucket (e.g. `10%` amber alert).
-   - **Claude Card:** Multi-account switcher (`1/N`), `Info` account-details flip (`Sign-in`, `Organization`, `Plan`, `Email`, `Claude CLI` status), and progress bars for `Session (5hr)`, `Weekly (7 day)`, and `Weekly Fable` with reset timestamps.
-   - **Claude Code CLI Permission Overlay:** Real HTTP/WebSocket hook endpoint so Claude Code `PreToolUse` prompts immediately pop up on iPhone X with `Deny` and `Approve Run` touch buttons.
-6. **3-Face Interactive `StandBy` Mode + `620nm Night Red`:**
-   - **Flip Clock:** Split-flap mechanical clock + date/weather header + customizable upcoming agenda items + mini AI fuel summary footer.
-   - **Braun + Focus:** Live SVG Swiss Braun analog watch dial + interactive `25m / 50m` Pomodoro countdown timer (`Start / Pause / Reset`).
-   - **Vinyl:** `33⅓ RPM` spinning vinyl record + animated pivoting tonearm synced live with **Spotify / Apple Music** on Mac (`Play / Pause`, `Prev`, `Next`, live track title, artist, and progress bar).
-   - **Night Red (`620nm`):** One-tap night-vision monochrome red OLED override.
-7. **OLED Burn-In Protection:**
-   - Subtle, slow periodic pixel-shift (`±2px` multi-minute drift) + pure `#000000` Night Red mode to protect the iPhone X OLED panel during long desk sessions.
+The owner keeps a spare iPhone X on the desk next to a MacBook and wants it to work as a Stream Deck–style control surface and AI desk cockpit. That covers launching Mac apps, running dev actions, controlling volume and brightness, watching Claude and Antigravity quota, approving Claude Code commands by touch, and showing a StandBy clock or music face when idle.
 
-### Non-Goals
-- Cloud backend, external database, or remote internet access outside local LAN / Tailscale.
-- Multi-tenant authentication (a lightweight optional local PIN/token is sufficient if desired, defaulting to frictionless local LAN pairing).
-- Building or maintaining a native App Store / Xcode `.ipa` distribution pipeline.
-- Heavy runtime scanning/parsing of `/Applications/*.app` `.icns` bundles on startup.
+The iPhone X can't go past iOS 16. It missed StandBy, and sideloaded apps expire after 7 days. So the phone runs a **Home Screen web app**, which never expires, and a small daemon on the Mac does all the work.
 
-### Anti-Goals (Failure Conditions Even If Functional)
-- Any flat "AI-generated SaaS dashboard" look, generic wireframe sidebar icons, or purple-glow slop.
-- Text labels placed underneath the `4 × 2` Stream Deck keys.
-- Leftover dark cards/strips when switched to **Light Mode**.
-- Text wrapping collisions, clipped emails, or horizontal scrollbars on the iPhone X `812 × 375 pt` landscape viewport.
-- Requiring the user to plug the iPhone X into Xcode every 7 days to re-sign an expired app.
+## 2. Goals, non-goals, anti-goals
 
----
+**Goals (all shipped):**
+1. **Mac Apps:** paged 4 × 2 grid of borderless 3D keys with no labels. Tapping a key launches or focuses the app. Each key shows whether its app is running or frontmost.
+2. **Actions:** paged 4 × 2 dev keys. The available kinds are lock, shell command, kill port, region screenshot, mic mute, Apple Shortcut, open URL, and Sound settings.
+3. **System Strip:** network latency + LAN IP, CPU % + thermal state, output device + volume slider, and built-in display brightness slider.
+4. **Claude Code approvals:** permission prompts show up on the iPhone with Deny / Approve Run buttons. When the phone is not connected, Claude asks in the terminal as usual, so it never blocks waiting for the phone.
+5. **AI Quota:** live Claude usage (5-hour session, weekly, model-scoped weekly) and live Antigravity buckets (Gemini, Claude/GPT; 5-hour and weekly, including "locked by weekly"). The sidebar badge shows the lowest remaining percentage.
+6. **StandBy:** three faces.
+   - Flip Clock: live date, agenda, optional temperature, and the quota footer.
+   - Braun + Pomodoro: works on the phone only.
+   - Now Playing: spinning album art and the live track from Spotify / Music, with prev / play-pause / next.
+   - Night Red mode on top of these.
+7. **OLED care:** the whole UI drifts ±2 px every 60 s.
+8. **Zero-friction daily use:** the daemon starts at login, the phone app reconnects by itself, and pairing never requires typing.
+
+**Non-goals:** cloud backend, multi-user accounts, App Store/Xcode builds, scanning `/Applications` for icons, a Spotify library browser (Liked Songs / Home need the Spotify Web API plus Premium), lyrics, and toggling the camera (macOS has no API for it).
+
+**Anti-goals (count as failure even when the feature technically works):** a generic SaaS look; labels under the keys; dark leftovers in Light mode; horizontal scroll or clipped text at 812 × 375; anything that needs re-signing every 7 days; a Claude prompt that blocks because the phone is asleep; buttons that look like actions but do nothing.
 
 ## 3. Constraints
 
-1. **iPhone X Browser Engine (`iOS 16.7.x` Safari / WebKit):**
-   - Must run smoothly at 60fps on A11 Bionic Safari 16.7 without relying on CSS/JS APIs added only in iOS 17/18.
-   - Must support full-screen Home Screen Web App mode (`apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="black-translucent"`, `viewport-fit=cover`) and respect `env(safe-area-inset-left)` / `right` / `bottom` around the landscape TrueDepth notch and home indicator.
-   - Because iOS 16.4+ PWA Wake Lock support can drop when backgrounded, the UI should request `navigator.wakeLock` when available **and** work seamlessly with **iOS Guided Access** for permanent always-on desk display.
-2. **Host macOS Environment:**
-   - Runs on the user's Mac using the already-installed **Node.js `v24.22+`** runtime (no `.NET 10` or external database required).
-   - Uses built-in macOS tools (`open`, `osascript`, `screencapture`, `ipconfig`, `networksetup`, `pmset`) plus a tiny compiled Swift helper (via `/usr/bin/swiftc`, already installed) if needed for smooth native Apple Silicon display brightness control (`DisplayServices`).
-3. **Zero Heavy Asset Scanning:**
-   - Icons are served straight from static pre-bundled WebP/PNG assets in `public/icons/` (seeded directly with the 22 real-life 3D icons from V.10 plus common dev apps) or any user-supplied image URL/file in `config/deck.json`.
+- **Phone:** Safari / WebKit on iOS 16.7, run as a Home Screen web app.
+  - No reliable Wake Lock from the Home Screen on iOS 16, so the user sets Auto-Lock to Never.
+  - Home Screen apps keep their own storage, separate from Safari's.
+- **Mac:** Node 24, which runs `.ts` files natively with type stripping. That means erasable syntax only: no parameter properties and no enums.
+  - Zero runtime npm dependencies.
+  - Native tools: `lsappinfo`, `open`, `osascript`, `pmset`, `lsof`, `screencapture`, `shortcuts`, `security`, `ps`, and `swiftc` for the helper.
+- **Network:** same Wi-Fi LAN. No TLS on the LAN, which avoids the self-signed-certificate problems on iOS. Security comes from a pairing token instead (§6).
 
----
+## 4. Approaches considered
 
-## 4. Approaches Considered
+| Approach | Verdict |
+|---|---|
+| **A. Grow the V.10/V.11 mockup into the PWA + a small Node daemon, porting the proven parts of `ersinkoc/phonebox` (MIT)** | **Chosen.** The two things that make this project worth building are pixel-exact V.11 design and approvals from Safari alone. Upstream offers neither, while its quota and hook logic is proven. |
+| B. Run upstream PhoneBox as-is and build the design out of Custom HTML widgets | Rejected. Its browser panel only gets Claude prompts while the native app is connected (`ApprovalStore.cs`: phone seen within 5 s). Its LAN endpoint is HTTPS with a self-signed certificate. A real nav rail or StandBy would need a fork, the panel ships about 8.7 MB of script for an A11, and several Mac features are missing (brightness, mic, per-app running state). |
+| C. Fork upstream (.NET 10 + panel) | Rejected. It means carrying a large codebase that changes daily in order to serve one phone. |
+| Original plan (hand-written RFC 6455 WebSocket + QR encoder, 7 big tasks) | Replaced. SSE + POST covers the traffic in a few lines. That plan also had a wrong Claude hook format and no authentication. |
 
-| Approach | Summary | Trade-offs | Decision |
-|---|---|---|---|
-| **A. Node.js 24 TypeScript Mac Daemon + Full-Screen Safari PWA + Static 3D Icon Pack** | Single lightweight Node 24 server on Mac communicating over WebSocket (`/ws`) with an iOS Home Screen PWA (`Add to Home Screen`) on iPhone X, serving static 3D icons from `public/icons/`. | **Pros:** Zero 7-day expiration, zero Xcode cable maintenance, instant UI updates, uses Node 24 already installed on Mac, fast startup with static icons.<br>**Cons:** Uses iOS Guided Access (or Wake Lock API) to keep the iPhone X screen awake indefinitely. | **Chosen (Approved by User)** |
-| **B. Native iOS `SwiftUI + WKWebView` Sideloaded via Xcode + Node.js Mac Daemon** | Wraps the web UI inside an Xcode iOS app bundle setting `isIdleTimerDisabled = true`. | **Pros:** Native idle-timer lock in Swift.<br>**Cons:** Free Apple ID provisioning expires every **7 days**, forcing weekly USB Xcode re-builds — unacceptable for a permanent desk fixture. | Rejected |
-| **C. Fork `ersinkoc/phonebox` (`.NET 10` C# Agent + Experimental iOS Shell)** | Installs `.NET 10 SDK`, adapts upstream C# desktop agent and widget system. | **Pros:** Reuses upstream pairing protocol.<br>**Cons:** `.NET 10` not installed on host; upstream targets Android/Windows first and still hits iOS 7-day signing if sideloaded; requires rewriting ~90% of macOS & AI Quota features. | Rejected |
+Rollout was phased, and each phase was verified on the real iPhone before moving on: v0.1 deck, v0.2 approvals, v0.3 quota, v0.4 StandBy.
 
----
-
-## 5. Architecture & Detailed Design
-
-### 5.1 High-Level Component Map
+## 5. Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│ macOS Host (Node.js 24 TypeScript Daemon — http://0.0.0.0:8788)         │
-│                                                                         │
-│  ┌─────────────────────┐   ┌─────────────────────────────────────────┐  │
-│  │ Static PWA & Icons  │   │ WebSocket Hub (/ws) + REST API (/api/*) │  │
-│  │ • public/icons/*.webp│   └───────────────────┬─────────────────────┘  │
-│  │ • manifest.webmanifest                       │                        │
-│  └─────────────────────┘   ┌────────────────────▼────────────────────┐  │
-│                            │ macOS Native Bridges                    │  │
-│  ┌─────────────────────┐   │ • AppLauncher (open -a + System Events) │  │
-│  │ Config & State      │   │ • AudioMicBridge (osascript CoreAudio)  │  │
-│  │ • config/deck.json  │   │ • BrightnessBridge (Swift CoreDisplay)  │  │
-│  │ • data/quota.json   │   │ • TelemetryBridge (CPU, Wi-Fi, Temp)    │  │
-│  └─────────────────────┘   │ • MediaBridge (Spotify / Music JXA)     │  │
-│                            │ • QuotaService (Claude + Antigravity)   │  │
-│                            │ • ClaudeHookQueue (PreToolUse approval) │  │
-│                            └─────────────────────────────────────────┘  │
-└───────────────────────────────────────▲─────────────────────────────────┘
-                                        │ Local Wi-Fi LAN WebSocket (ws://)
-┌───────────────────────────────────────▼─────────────────────────────────┐
-│ iPhone X (iOS 16.7 Safari Home-Screen Full-Bleed PWA — 812 × 375 pt)    │
-│                                                                         │
-│  ┌──────────────┐  ┌─────────────────────────────────────────────────┐  │
-│  │ Touch-Zone   │  │ Dynamic Right Deck Stage                        │  │
-│  │ Left Console │  │ • Mac Apps (4×2 1:1 3D Optical Keys + Strip)    │  │
-│  │ 154px ⇄ 58px │  │ • Actions  (4×2 1:1 3D Optical Keys + Strip)    │  │
-│  │ 3D Icons +   │  │ • AI Quota (Antigravity + Claude + Info/Switch) │  │
-│  │ Corner Badges│  │ • StandBy  (Flip Clock | Braun+Focus | Vinyl)   │  │
-│  │ Day/Night 3D │  │ • Interrupt: Claude Code CLI Approve / Deny     │  │
-│  └──────────────┘  └─────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────┘
+iPhone X (Safari Home Screen app)                 MacBook (launchd: com.phonebox.daemon)
+public/index.html (V.11 + live wiring)            src/server/index.ts  http://0.0.0.0:8788
+  GET  /api/config        ───────────────────▶      deck.json → apps, actions, agenda
+  GET  /api/events (SSE)  ◀──── state/prompts/quota/toast
+  POST /api/cmd           ───────────────────▶      mac.ts (lsappinfo, open, osascript, …)
+                                                    approvals.ts ◀── Claude Code hooks (loopback)
+                                                    quota.ts ──▶ api.anthropic.com / Antigravity LS
+                                                    bin/mac-helper (Swift: brightness, thermal, output)
 ```
 
-### 5.2 Static 3D Icon Library & Deck Configuration (`config/deck.json`)
-- **Pre-Bundled Icon Pack (`public/icons/`):**
-  - Ships out-of-the-box with all **22 Real-Life 3D WebP icons** crafted and approved in V.10 (`nav_apps`, `nav_actions`, `nav_quota`, `nav_standby`, `nav_day`, `nav_night`, `antigravity`, `claude`, `vscode`, `iterm`, `chrome`, `docker`, `spotify`, `tableplus`, `act_passwords`, `act_automator`, `act_audio`, `act_activity`, `act_mission`, `act_screenshot`, `act_mic`, `act_facetime`), plus optional additional popular Mac dev icons (e.g. `arc`, `cursor`, `postman`, `figma`, `lark`, `xcode`) downloaded/bundled as static WebP assets.
-  - Adding or swapping an app or action never scans `/Applications`; the user simply drops an image in `public/icons/` (or sets an HTTPS icon URL) and edits `config/deck.json` (which hot-reloads over WebSocket).
+### 5.1 Files
 
-### 5.3 macOS Bridges
-1. **App Launcher & Active App Tracker:**
-   - **Launch / Focus:** Runs `/usr/bin/open -a "<bundleOrAppName>"` (supports fallback aliases, e.g., `Antigravity` / `Antigravity IDE`).
-   - **Running & Frontmost State:** Lightweight background poll (every `2.5s`) via `osascript` (`System Events` foreground background-only=false process list) matching configured `macApps`, pushing diffs over WebSocket so running green LEDs and frontmost key underglow stay synced even when switching apps with `Cmd+Tab` on Mac.
-2. **System Strip Bridges (`Wi-Fi`, `System`, `AirPods`, `Display`):**
-   - **Wi-Fi:** Reads LAN IPv4 via `ipconfig getifaddr en0` (fallback `en1`) and link info; tapping `Wi-Fi` on iPhone X triggers a copy-IP-to-Mac-clipboard action or network status toast.
-   - **System:** Computes real CPU utilization % from `os.cpus()` tick deltas every `2s` alongside thermal/pressure status.
-   - **Audio & Mic:** Reads/sets output volume (`0–100`), mute state, and input mic volume (`0` muted vs restored level) via `osascript`, plus detects active Bluetooth/AirPods output device name (`system_profiler SPAudioDataType` cached / CoreAudio helper) to display `AirPods` or `MacBook` dynamically. Slider drags on iPhone X update UI optimistically at 60fps and throttle server commands to `~60ms`.
-   - **Display Brightness:** Uses a tiny `30-line` Swift CLI binary (`bin/mac-brightness`, compiled once during setup via `swiftc` linking Apple's `DisplayServices` / `CoreGraphics` framework) to read and smoothly set built-in MacBook Retina display brightness (`0.05–1.0`), falling back gracefully on unsupported external monitors.
-3. **Spotify / Apple Music Bridge (for `StandBy` → `Vinyl`):**
-   - Polls active player (`Spotify` if running, else `Music`) every `2s` when `StandBy` is active, streaming real `playing` state (spins/pauses the 33⅓ RPM vinyl record and drops/lifts the aluminum tonearm!), `title`, `artist`, `progressPct`, and dominant accent color, while `Prev`, `Play/Pause`, and `Next` buttons control the real Mac player immediately.
-4. **AI Quota Service (`Antigravity` + `Claude`):**
-   - **Unified Persistent Store (`data/quota.json`) + Live Countdown Engine:** Stores the current snapshot for both **Antigravity** (`model`, `buckets`: `Gemini Models` & `Claude & GPT models` with `left` %, `resetsAt` ISO timestamp or duration, `gated`) and **Claude** (`accounts[]`: `email`, `org`, `plan`, `signIn`, `sessionUsed`, `sessionResetsAt`, `weeklyUsed`, `weeklyResetsAt`, `fableUsed`, `fableResetsAt`). The server and client continuously compute remaining time (`Resets in 1d 5h`, etc.) from `resetsAt`.
-   - **Automatic + Frictionless Sync Sources:**
-     1. **Claude Auto-Reader:** Optional background poller (`every 3m` + manual refresh) that reads configured Claude session/OAuth credentials (from macOS Keychain `Claude Code-credentials` or `config/claude-accounts.json` if provided) to query Claude's usage endpoint automatically, plus reads `~/.claude.json` / `~/.claude/` active account metadata (`email`, `org`, `plan`). Switching accounts (`1/2` button or `Switch Claude Profile` action key) switches the active profile in PhoneBox (and optionally runs a user-configured profile-switch script).
-     2. **Quick-Sync REST API & Web Quick-Editor (`POST /api/quota` + `/setup` page on Mac):** Because internal IDE quota endpoints (like Antigravity's internal popup) may not expose a public third-party API, PhoneBox provides both a 1-line CLI/REST webhook (`curl` / scriptable update) **and** a clean quick-update drawer/page on Mac (`http://localhost:8788/setup`) so updating or calibrating Antigravity / Claude limits takes 3 seconds and broadcasts immediately to the iPhone X.
-5. **Claude Code CLI Permission Hook (`POST /api/hooks/claude-permission`):**
-   - Ships with a ready-to-use hook script (`bin/claude-permission-hook.mjs`) for `~/.claude/settings.json` (`PreToolUse`).
-   - When triggered, broadcasts a `cli_prompt` event over WebSocket (waking the iPhone X stage into the orange-bordered **Claude CLI Permission** card showing the exact command, working directory, and account) and awaits the user's `Approve Run` or `Deny` tap (with automatic safe fallback to terminal prompt if no iPhone client is connected or if a timeout elapses).
+| Path | Role |
+|---|---|
+| `src/server/index.ts` | HTTP server: static files, token check, SSE hub, command dispatch, pollers, hook endpoints |
+| `src/server/mac.ts` | macOS bridges and parsers (apps, volume/mic, CPU, network, actions, media) |
+| `src/server/mac-helper.swift` | Native helper compiled to `bin/mac-helper` on first run. It reads/sets brightness through DisplayServices, reads thermal state, and reads the default output name via CoreAudio |
+| `src/server/approvals.ts` | FIFO queue of Claude permission cards; `PermissionRequest` output shape |
+| `src/server/quota.ts` | Claude usage reader and Antigravity reader (ported from upstream) |
+| `src/server/install-hook.ts` | Adds or removes the hooks in `~/.claude/settings.json`, with a backup |
+| `src/server/autostart.ts` | Installs or removes the launchd agent |
+| `public/index.html` | V.11 UI: kiosk scaling, SSE client, all faces |
+| `public/vendor/tailwind.js` | Tailwind 3.4 play runtime, vendored so the app works offline |
+| `config/deck.json` | Apps (bundle IDs), actions, agenda, optional weather lat/lon |
+| `data/` (gitignored) | `token`, `daemon.log` |
 
-### 5.4 iPhone X Full-Screen PWA & Desktop Preview Mode
-- **True Full-Screen Viewport on iPhone X:**
-  - Adapts V.10's interior layout (`Touch-Zone Left Console` + `Dynamic Right Deck Stage`) to fill `100vw × 100vh` (`100dvh`) edge-to-edge on iPhone X landscape (`812 × 375 pt`), padding strictly by `max(10px, env(safe-area-inset-left))` / `right` / `bottom` so the real hardware iPhone X notch never overlaps the sidebar.
-- **Desktop Frame Preview Mode (`?frame=1` or auto on desktop screens `> 950px` toggleable):**
-  - When opened in Chrome/Safari on the MacBook itself, offers the realistic V.10 iPhone X hardware chassis preview (plus a Quick Setup / QR Pairing modal showing the `http://<MAC_LAN_IP>:8788` QR code to scan right from the iPhone X camera!).
-- **Resilience & OLED Care:**
-  - Auto-reconnecting WebSocket client with subtle connection dot indicator (`emerald` = live Mac link, `amber` = reconnecting) — never flashes jarring full-screen error modals during brief Wi-Fi blips.
-  - Imperceptible `±2px` CSS transform pixel-shift every 60 seconds to prevent static OLED subpixel wear.
-  - agenda items on `StandBy -> Flip Clock` read from `config/deck.json` (editable via `/setup`).
+### 5.2 Protocol
 
----
+- **SSE `/api/events?t=TOKEN`** carries four event types:
+  - `state`: a patch with only the changed fields of `{ running[], front, vol, micMuted, bri, thermal, out, cpu, ip, ms, media, tempC }`.
+  - `prompts`: the full card list.
+  - `quota`: `{ claude, antigravity }`.
+  - `toast`.
+  - The server pings every 15 s. The client reconnects on its own after 1.5 s.
+- **POST `/api/cmd`** with header `X-PB-Token` and one of these bodies:
+  - `{type:'app', id}`
+  - `{type:'action', id}`
+  - `{type:'volume'|'brightness', value}`
+  - `{type:'prompt', id, decision:'allow'|'deny'}`
+  - `{type:'media', cmd:'toggle'|'next'|'prev'}`
+  - IDs must exist in `deck.json` and values are clamped. Anything else gets a 400.
+- **Polling** runs only while a phone is connected:
 
-## 6. What Is Left to the Builder
+| Source | Interval |
+|---|---|
+| Apps | 1 s |
+| System | 2 s |
+| Media | 2 s |
+| Network | 5 s |
+| Antigravity | 60 s |
+| Claude | 3 min, honouring Retry-After |
+| Weather | 15 min |
 
-- Exact TypeScript project layout (`src/server/`, `src/shared/`, `public/`), dev/start scripts (`npm run dev`, `npm start`), and optional `launchd` (`com.phonebox.daemon.plist`) helper command so the daemon can auto-start on Mac login.
-- Exact WebSocket JSON message schema, reconnect backoff timings (`500ms → 3000ms`), and slider throttle intervals.
-- Exact compilation/fallback wrapper for `bin/mac-brightness` so the server still starts cleanly even if `DisplayServices` isn't available on an external monitor.
-- Visual QR-code generator on `/setup` for 1-scan onboarding from the iPhone X camera.
+  The first phone to connect triggers an immediate refresh.
+
+### 5.3 Key behaviours
+
+- **App state:** `lsappinfo list` / `lsappinfo front` are fast (about 20 ms) and need no permission prompts. Apps are matched by bundle ID, and a tap runs `open -b`.
+- **Mic mute:** mute sets the input volume to 0. Unmute restores the last non-zero level.
+- **Media:** only a player that `lsappinfo` already shows as running gets queried, because `tell application` would launch it.
+  - Spotify needs `get player position` before rounding.
+  - On the phone, progress-only updates touch just the progress bar, so the spinning art doesn't restart every 2 s.
+- **Approvals:**
+  - A `PermissionRequest` hook posts the request with curl to `/api/hooks/claude/permission`, which accepts loopback connections only.
+  - With no phone connected, the response is empty and sent at once. Otherwise the server waits up to 120 s for a tap.
+  - The output is `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"|"deny"}}}`. An empty response means "ask in the terminal".
+  - `PostToolUse` / `Stop` / `UserPromptSubmit` hooks post to `/continued`, which withdraws cards the user already answered in the terminal.
+  - The installed hooks sit next to the user's existing iTerm2 `cc-status` hooks.
+- **Claude quota:**
+  - The token is read-only, from the `Claude Code-credentials` Keychain item (or `~/.claude/.credentials.json`) and is never refreshed or logged.
+  - Request: `GET https://api.anthropic.com/api/oauth/usage` with `anthropic-beta: oauth-2025-04-20`.
+  - The `limits[]` kinds `session` / `weekly_all` / `weekly_scoped` are read first, with legacy `five_hour` / `seven_day` as fallback.
+  - The account (email, org) comes from `~/.claude.json`.
+- **Antigravity quota:**
+  - The server finds `language_server` processes with `antigravity` in their arguments.
+  - The CSRF token comes from `--csrf_token`, or on 2.4x from the `ANTIGRAVITY_SERVER_CSRF_TOKEN` environment variable (read via `ps eww`).
+  - For the HTTPS port it uses `--https_server_port`, or, when that is 0, the ports the process listens on.
+  - It POSTs `RetrieveUserQuotaSummary` / `GetUserStatus` to `127.0.0.1` over HTTPS with the self-signed certificate allowed (loopback only).
+  - A disabled bucket shows as "Locked by weekly".
+- **Kiosk scaling:** the 316 px-tall V.11 screen is scaled to the safe area, between the notch and the home bar. `?frame=1` shows the chassis preview instead.
+
+## 6. Security
+
+- A random 128-bit token is stored in `data/token` (mode 600). It travels as `?t=` for SSE and as the `X-PB-Token` header for commands, and is compared in constant time. Without it the API answers 401. Static files stay public because they contain no secrets.
+- Claude hook endpoints accept loopback connections only. A LAN client can't create prompts or answer them without the token.
+- Commands are allow-listed: only IDs defined in `deck.json`, and only numeric values clamped to range. The phone can't send arbitrary shell commands.
+- Static file serving is guarded against path traversal. Request bodies are capped at 4 KB (8 MB for hook input). Any untrusted text that reaches `innerHTML` (commands, track titles, device names) is escaped.
+- Pairing: the link with the token is shown as a QR code to scan with the iPhone camera, because typing the token proved impractical. After that the token lives in the Home Screen URL plus `localStorage`.
+
+## 7. Operations
+
+- `npm start` runs the daemon by hand. `npm run autostart:install` / `:uninstall` manage the launchd agent; it pins the current `node` path, so re-run it after an nvm switch.
+- `npm run hook:install` / `:uninstall` manage the Claude Code hooks in `~/.claude/settings.json`, keeping `.phonebox.bak`.
+- `npm test` runs 34 `node:test` tests covering the parsers, token and command validation, path traversal, the approval queue, a full hook → SSE → decision round trip, the hook installer and the launchd plist.
+- Logs: `data/daemon.log` records phone link changes and approval decisions.
+- macOS may ask once for permission to automate Spotify / Music / Shortcuts. That prompt can come back when the process that runs the daemon changes (terminal vs launchd).
+
+## 8. Differences from V.10 (decided during research)
+
+| V.10 | As built | Why |
+|---|---|---|
+| Wi-Fi bay shows SSID / band | Network latency + LAN IP | macOS returns `<redacted>` for the SSID |
+| System bay shows °C | Thermal state (Cool / Warm / Hot / Critical) | Temperature needs `sudo powermetrics` |
+| Display bay shows Kelvin | "Built-in" | Not readable; brightness only works on the built-in panel |
+| Switch Claude Profile key | Lock Mac | Claude Code's active login can't be switched from outside |
+| Toggle Camera key | Apple Shortcut key | macOS has no camera toggle API |
+| Antigravity cap-hit count | Live / Offline badge | Not exposed by the API |
+| Pomodoro "DND on" | Removed | Not wired to macOS Focus, so it would be a false claim |
+| Vinyl turntable | Spotify-style "Now Playing" card with spinning album art | The owner's design request; display only |
+| Fixed 8 keys | Paged keys, swipe with scroll-snap | More than 8 apps / actions |
+
+## 9. Known limits and next steps
+
+- The Sound key opens Sound settings rather than switching the output device (a CoreAudio setter in `mac-helper` would fix that).
+- Agenda comes from `deck.json`, not from the macOS Calendar. Weather only appears when `weather.lat/lon` is set.
+- Only one Claude account is shown. Upstream supports extra accounts through `CLAUDE_CONFIG_DIR` folders.
+- Tailwind runs as a runtime script. If first paint on the A11 feels slow, precompile it to static CSS.
+- Page-2 apps without 3D icons use placeholder tiles. Dropping images into `public/icons/` is not wired yet (icons are inline in `index.html`).
+- Not verified with a real interactive Claude session: a card being withdrawn after the prompt is answered in the terminal. Unit tests cover it.

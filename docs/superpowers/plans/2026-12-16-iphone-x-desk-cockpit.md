@@ -1,3 +1,5 @@
+> **Superseded (2026-12-16).** This plan was replaced before implementation. What was actually built is described in `docs/superpowers/specs/2026-12-16-iphone-x-desk-cockpit-design.md` (as-built spec, §4 explains why).
+
 # PhoneBox Mac (iPhone X Stream Deck + & AI Desk Cockpit) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
