@@ -1,0 +1,222 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
+
+export interface DeckConfig {
+  port: number;
+  apps: Array<AppConfig & { glow: string; tile?: string[]; icon?: string }>;
+  actions: Array<ActionConfig & { glow: string; icon?: string }>;
+}
+
+type Cmd =
+  | { type: 'app'; id: string }
+  | { type: 'action'; id: string }
+  | { type: 'volume'; value: number }
+  | { type: 'brightness'; value: number };
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+};
+const MAX_BODY = 4096;
+
+export function loadToken(file = path.resolve('data/token')): string {
+  if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
+  const token = crypto.randomBytes(16).toString('hex');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, token, { mode: 0o600 });
+  return token;
+}
+
+export function tokenMatches(expected: string, given: string | null | undefined): boolean {
+  if (!given) return false;
+  const a = Buffer.from(expected), b = Buffer.from(given);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/** Validates an untrusted command body against the deck config. */
+export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Record<string, unknown>;
+  if (c.type === 'app' && cfg.apps.some(a => a.id === c.id)) return { type: 'app', id: c.id as string };
+  if (c.type === 'action' && cfg.actions.some(a => a.id === c.id)) return { type: 'action', id: c.id as string };
+  if ((c.type === 'volume' || c.type === 'brightness') && Number.isFinite(c.value))
+    return { type: c.type, value: clampPct(c.value) };
+  return null;
+}
+
+export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacBridge; publicDir?: string; pollMs?: number }) {
+  const { cfg, token } = opts;
+  const mac = opts.mac ?? new MacBridge();
+  const publicDir = path.resolve(opts.publicDir ?? 'public');
+  const clients = new Set<http.ServerResponse>();
+  const appByBundle = new Map(cfg.apps.map(a => [a.bundleId, a.id]));
+
+  let state: MacState = {
+    running: [], front: null, vol: 0, micMuted: false,
+    bri: null, thermal: 0, out: 'Audio', cpu: 0, ip: mac.lanIp(), ms: null,
+  };
+
+  const send = (res: http.ServerResponse, event: string, data: unknown) =>
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const broadcast = (event: string, data: unknown) => clients.forEach(c => send(c, event, data));
+
+  function patch(next: Partial<MacState>) {
+    const changed = Object.fromEntries(
+      Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(state[k as keyof MacState])));
+    if (!Object.keys(changed).length) return;
+    state = { ...state, ...changed };
+    broadcast('state', changed);
+  }
+
+  const toast = (ok: boolean, message: string) => broadcast('toast', { ok, message });
+
+  // ---------- polling (only while a phone is listening) ----------
+  async function pollApps() {
+    const { running, frontId } = await mac.apps();
+    patch({
+      running: running.map(b => appByBundle.get(b)).filter((x): x is string => !!x),
+      front: (frontId && appByBundle.get(frontId)) || null,
+    });
+  }
+  async function pollSystem() {
+    const [v, h] = await Promise.all([mac.volume(), mac.helperStatus()]);
+    patch({ vol: v.output, micMuted: v.input === 0, bri: h.bri, thermal: h.thermal, out: h.out, cpu: mac.cpu() });
+  }
+  async function pollNet() {
+    patch({ ip: mac.lanIp(), ms: await mac.latency() });
+  }
+  const safe = (fn: () => Promise<void>) => () => { if (clients.size) fn().catch(e => console.error('[poll]', e.message)); };
+  const base = opts.pollMs ?? 1000;
+  const timers = [
+    setInterval(safe(pollApps), base),
+    setInterval(safe(pollSystem), base * 2),
+    setInterval(safe(pollNet), base * 5),
+  ];
+  const refreshAll = () => Promise.allSettled([pollApps(), pollSystem(), pollNet()]);
+
+  // ---------- commands ----------
+  async function runCmd(cmd: Cmd): Promise<{ ok: boolean; message: string }> {
+    switch (cmd.type) {
+      case 'app': {
+        const r = await mac.launch(cfg.apps.find(a => a.id === cmd.id)!);
+        pollApps().catch(() => {});
+        return r;
+      }
+      case 'action': {
+        const r = await mac.action(cfg.actions.find(a => a.id === cmd.id)!, toast);
+        if (r.micMuted !== undefined) patch({ micMuted: r.micMuted });
+        return r;
+      }
+      case 'volume':
+        await mac.setVolume(cmd.value);
+        patch({ vol: cmd.value });
+        return { ok: true, message: `Volume ${cmd.value}%` };
+      case 'brightness': {
+        const ok = await mac.setBrightness(cmd.value);
+        if (ok) patch({ bri: Math.max(5, cmd.value) });
+        return { ok, message: ok ? `Brightness ${cmd.value}%` : 'Brightness works on the built-in display only' };
+      }
+    }
+  }
+
+  // ---------- http ----------
+  const json = (res: http.ServerResponse, code: number, body: unknown) => {
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+
+  function readBody(req: http.IncomingMessage): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      let size = 0; const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => {
+        size += c.length;
+        if (size > MAX_BODY) { reject(new Error('body too large')); req.destroy(); return; }
+        chunks.push(c);
+      });
+      req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { resolve(null); } });
+      req.on('error', reject);
+    });
+  }
+
+  function serveStatic(pathname: string, res: http.ServerResponse) {
+    const file = path.resolve(publicDir, '.' + (pathname === '/' ? '/index.html' : decodeURIComponent(pathname)));
+    if (!file.startsWith(publicDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    fs.createReadStream(file).pipe(res);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://x');
+    if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
+    if (url.pathname === '/api/log' && req.method === 'POST') {
+      // shortcut: unauthenticated client error sink for debugging on the phone; remove once the PWA is stable.
+      console.log('[client]', JSON.stringify(await readBody(req).catch(() => null)));
+      return json(res, 204, {});
+    }
+    if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
+
+    const given = (req.headers['x-pb-token'] as string | undefined) ?? url.searchParams.get('t');
+    if (!tokenMatches(token, given)) return json(res, 401, { ok: false, message: 'Not paired: open the link printed in the Mac terminal' });
+
+    try {
+      if (req.method === 'GET' && url.pathname === '/api/config') {
+        return json(res, 200, {
+          apps: cfg.apps.map(({ id, name, glow, tile, icon }) => ({ id, name, glow, tile, icon })),
+          actions: cfg.actions.map(({ id, name, glow, icon, kind }) => ({ id, name, glow, icon, kind })),
+        });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/events') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+        res.write('retry: 1500\n\n');
+        clients.add(res);
+        const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}`;
+        console.log(`[link] connected ${who}`);
+        req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
+        send(res, 'state', state);
+        refreshAll();
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/cmd') {
+        const cmd = parseCmd(await readBody(req), cfg);
+        if (!cmd) return json(res, 400, { ok: false, message: 'Invalid command' });
+        return json(res, 200, await runCmd(cmd));
+      }
+      json(res, 404, { ok: false, message: 'Not found' });
+    } catch (e) {
+      console.error('[api]', url.pathname, e);
+      json(res, 500, { ok: false, message: 'Mac could not do that' });
+    }
+  });
+
+  // keep SSE connections alive through Wi-Fi power saving
+  const ping = setInterval(() => clients.forEach(c => c.write(': ping\n\n')), 15_000);
+
+  function close() {
+    [...timers, ping].forEach(clearInterval);
+    clients.forEach(c => c.end());
+    return new Promise<void>(r => server.close(() => r()));
+  }
+
+  return { server, close };
+}
+
+if (import.meta.main) {
+  const cfg: DeckConfig = JSON.parse(fs.readFileSync(path.resolve('config/deck.json'), 'utf8'));
+  const token = loadToken();
+  const mac = new MacBridge();
+  await mac.ensureHelper();
+  const port = Number(process.env.PORT) || cfg.port || 8788;
+  const { server } = createCockpit({ cfg, token, mac });
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`\n  PhoneBox Mac is running\n`);
+    console.log(`  Open this on the iPhone (same Wi-Fi), then Share → Add to Home Screen:`);
+    console.log(`  http://${mac.lanIp() || 'localhost'}:${port}/?t=${token}\n`);
+    console.log(`  Desktop preview: http://localhost:${port}/?frame=1&t=${token}\n`);
+  });
+}
