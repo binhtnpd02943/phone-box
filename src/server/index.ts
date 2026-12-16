@@ -226,6 +226,7 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
       const gone = new AbortController();
       res.on('close', () => gone.abort());
       const decision = await approvals.request(input as object, APPROVAL_TIMEOUT_MS, gone.signal);
+      console.log(`[approval] ${decision ?? 'no decision (terminal)'}`);
       if (!decision) return noDecision();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(hookOutput(decision)));
     } catch (e) {
