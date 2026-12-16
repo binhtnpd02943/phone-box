@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { ApprovalQueue, hookOutput, type Decision } from './approvals.ts';
 import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
 
 export interface DeckConfig {
@@ -14,13 +15,18 @@ type Cmd =
   | { type: 'app'; id: string }
   | { type: 'action'; id: string }
   | { type: 'volume'; value: number }
-  | { type: 'brightness'; value: number };
+  | { type: 'brightness'; value: number }
+  | { type: 'prompt'; id: string; decision: Decision };
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 };
 const MAX_BODY = 4096;
+// hook input carries the whole tool_input (a Write can hold a large file)
+const MAX_HOOK_BODY = 8 * 1024 * 1024;
+const APPROVAL_TIMEOUT_MS = 120_000;
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export function loadToken(file = path.resolve('data/token')): string {
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
@@ -44,6 +50,8 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   if (c.type === 'action' && cfg.actions.some(a => a.id === c.id)) return { type: 'action', id: c.id as string };
   if ((c.type === 'volume' || c.type === 'brightness') && Number.isFinite(c.value))
     return { type: c.type, value: clampPct(c.value) };
+  if (c.type === 'prompt' && typeof c.id === 'string' && (c.decision === 'allow' || c.decision === 'deny'))
+    return { type: 'prompt', id: c.id, decision: c.decision };
   return null;
 }
 
@@ -72,6 +80,7 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
   }
 
   const toast = (ok: boolean, message: string) => broadcast('toast', { ok, message });
+  const approvals = new ApprovalQueue(cards => broadcast('prompts', cards));
 
   // ---------- polling (only while a phone is listening) ----------
   async function pollApps() {
@@ -114,6 +123,10 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
         await mac.setVolume(cmd.value);
         patch({ vol: cmd.value });
         return { ok: true, message: `Volume ${cmd.value}%` };
+      case 'prompt': {
+        const ok = approvals.resolve(cmd.id, cmd.decision);
+        return { ok, message: !ok ? 'Already answered' : cmd.decision === 'allow' ? 'Approved · Claude Code continues' : 'Denied' };
+      }
       case 'brightness': {
         const ok = await mac.setBrightness(cmd.value);
         if (ok) patch({ bri: Math.max(5, cmd.value) });
@@ -128,12 +141,12 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
     res.end(JSON.stringify(body));
   };
 
-  function readBody(req: http.IncomingMessage): Promise<unknown> {
+  function readBody(req: http.IncomingMessage, limit = MAX_BODY): Promise<unknown> {
     return new Promise((resolve, reject) => {
       let size = 0; const chunks: Buffer[] = [];
       req.on('data', (c: Buffer) => {
         size += c.length;
-        if (size > MAX_BODY) { reject(new Error('body too large')); req.destroy(); return; }
+        if (size > limit) { reject(new Error('body too large')); req.destroy(); return; }
         chunks.push(c);
       });
       req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { resolve(null); } });
@@ -160,6 +173,7 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
       return json(res, 204, {});
     }
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
+    if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 
     const given = (req.headers['x-pb-token'] as string | undefined) ?? url.searchParams.get('t');
     if (!tokenMatches(token, given)) return json(res, 401, { ok: false, message: 'Not paired: open the link printed in the Mac terminal' });
@@ -179,6 +193,7 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
         console.log(`[link] connected ${who}`);
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
         send(res, 'state', state);
+        send(res, 'prompts', approvals.list());
         refreshAll();
         return;
       }
@@ -193,6 +208,31 @@ export function createCockpit(opts: { cfg: DeckConfig; token: string; mac?: MacB
       json(res, 500, { ok: false, message: 'Mac could not do that' });
     }
   });
+
+  /**
+   * Claude Code hooks (installed by `npm run hook:install`). Loopback only: the token never leaves the phone.
+   * Any failure answers with an empty body, which Claude Code treats as "no decision" and asks in the terminal.
+   */
+  async function handleHook(pathname: string, req: http.IncomingMessage, res: http.ServerResponse) {
+    const noDecision = () => { if (!res.writableEnded) res.writeHead(200).end(); };
+    if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || req.method !== 'POST') return res.writeHead(403).end();
+    try {
+      const input = (await readBody(req, MAX_HOOK_BODY)) ?? {};
+      if (pathname === '/api/hooks/claude/continued') {
+        approvals.withdraw(input as object);
+        return noDecision();
+      }
+      if (pathname !== '/api/hooks/claude/permission' || !clients.size) return noDecision();
+      const gone = new AbortController();
+      res.on('close', () => gone.abort());
+      const decision = await approvals.request(input as object, APPROVAL_TIMEOUT_MS, gone.signal);
+      if (!decision) return noDecision();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(hookOutput(decision)));
+    } catch (e) {
+      console.error('[hook]', (e as Error).message);
+      noDecision();
+    }
+  }
 
   // keep SSE connections alive through Wi-Fi power saving
   const ping = setInterval(() => clients.forEach(c => c.write(': ping\n\n')), 15_000);

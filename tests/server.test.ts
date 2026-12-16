@@ -81,3 +81,40 @@ test('event stream sends the initial state to a paired phone', async () => {
     ctrl.abort();
   } finally { await c.close(); }
 });
+
+const HOOK_INPUT = { session_id: 's1', cwd: '/Users/mac/Projects/phone-box', tool_name: 'Bash', tool_input: { command: 'git push' } };
+const postHook = (base: string, kind = 'permission') =>
+  fetch(`${base}/api/hooks/claude/${kind}`, { method: 'POST', body: JSON.stringify(HOOK_INPUT) });
+
+test('permission hook answers at once with no decision when no phone is connected', async () => {
+  const c = await start(okRunner);
+  try {
+    const t0 = Date.now();
+    const r = await postHook(c.base);
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), '');
+    assert.ok(Date.now() - t0 < 500);
+  } finally { await c.close(); }
+});
+
+test('a Claude Code prompt reaches the phone and its Approve goes back as the hook output', async () => {
+  const c = await start(okRunner);
+  const ctrl = new AbortController();
+  try {
+    const sse = (await fetch(`${c.base}/api/events?t=${TOKEN}`, { signal: ctrl.signal })).body!.getReader();
+    const hook = postHook(c.base);
+    let buf = '', card: { id: string; detail: string } | undefined;
+    while (!card) {
+      buf += new TextDecoder().decode((await sse.read()).value);
+      const m = [...buf.matchAll(/event: prompts\ndata: (.*)\n/g)].map(x => JSON.parse(x[1])).find(l => l.length);
+      card = m?.[0];
+    }
+    assert.equal(card.detail, 'git push');
+    const r = await fetch(`${c.base}/api/cmd`, {
+      method: 'POST', headers: { 'X-PB-Token': TOKEN }, body: JSON.stringify({ type: 'prompt', id: card.id, decision: 'allow' }),
+    });
+    assert.equal((await r.json()).ok, true);
+    assert.deepEqual(await (await hook).json(),
+      { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } });
+  } finally { ctrl.abort(); await c.close(); }
+});
