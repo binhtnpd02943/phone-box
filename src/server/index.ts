@@ -210,11 +210,6 @@ export function createCockpit(opts: {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
-    if (url.pathname === '/api/log' && req.method === 'POST') {
-      // shortcut: unauthenticated client error sink for debugging on the phone; remove once the PWA is stable.
-      console.log('[client]', JSON.stringify(await readBody(req).catch(() => null)));
-      return json(res, 204, {});
-    }
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
     if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 

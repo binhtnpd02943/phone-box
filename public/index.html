@@ -7,12 +7,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PhoneBox" />
   <title>PhoneBox</title>
-  <script>
-    // shortcut: ships client errors to the Mac terminal while we tune Safari 16; remove with /api/log.
-    function pbLog(o) { try { navigator.sendBeacon('/api/log', JSON.stringify(o)); } catch (e) {} }
-    window.onerror = function (m, s, l, c) { pbLog({ error: String(m), src: s, line: l, col: c, ua: navigator.userAgent }); };
-    window.addEventListener('unhandledrejection', function (e) { pbLog({ rejection: String(e.reason) }); });
-  </script>
   <!-- shortcut: Tailwind v3.4 play runtime vendored for offline LAN use; precompile to static CSS if first paint on A11 feels slow. -->
   <script src="/vendor/tailwind.js"></script>
   <style>
@@ -2057,7 +2051,6 @@
       renderConsole();
       renderStage(true);
       tickLoop();
-      pbLog({ boot: live, w: innerWidth, h: innerHeight, ua: navigator.userAgent });
       if (live) connect();
       else flashHud(TOKEN ? 'Mac refused the pairing token' : 'Demo mode · open the link from the Mac terminal', '#f59e0b');
     })();

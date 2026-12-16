@@ -11,6 +11,8 @@
     "start": "node src/server/index.ts",
     "test": "node --test tests/*.test.ts",
     "hook:install": "node src/server/install-hook.ts",
-    "hook:uninstall": "node src/server/install-hook.ts --uninstall"
+    "hook:uninstall": "node src/server/install-hook.ts --uninstall",
+    "autostart:install": "node src/server/autostart.ts",
+    "autostart:uninstall": "node src/server/autostart.ts --uninstall"
   }
 }

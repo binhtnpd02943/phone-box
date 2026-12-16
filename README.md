@@ -18,6 +18,19 @@ The token is stored in `data/token`. If you delete that file, a new token is cre
 
 To preview with the iPhone frame on the Mac, open `http://localhost:8788/?frame=1&t=<token>`.
 
+## Start at login
+
+```sh
+npm run autostart:install     # launchd agent com.phonebox.daemon, logs in data/daemon.log
+npm run autostart:uninstall
+```
+
+Run it again after switching Node versions, because the agent points at the current `node` binary.
+
+## Claude Code approvals
+
+`npm run hook:install` adds the PhoneBox hooks to `~/.claude/settings.json` and backs up the old file to `settings.json.phonebox.bak`. After that, Claude Code permission prompts show up on the iPhone while PhoneBox is open there. If the phone isn't connected, Claude asks in the terminal as usual. To remove the hooks, run `npm run hook:uninstall`.
+
 ## Configure
 
 Edit `config/deck.json` and restart the daemon.
