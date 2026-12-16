@@ -394,6 +394,8 @@
       z-index: 10;
     }
 
+    .np-art { animation: spinVinyl 20s linear infinite; }
+    .np-paused { animation-play-state: paused; }
     @keyframes spinVinyl {
       from { transform: rotate(0deg); }
       to   { transform: rotate(360deg); }
@@ -468,7 +470,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .key-cascade { animation: none; opacity: 1; }
-      .vinyl-disc { animation: none; }
+      .vinyl-disc, .np-art { animation: none; }
       .left-console, .lcd-socket { transition: none; }
     }
   </style>
@@ -1593,14 +1595,21 @@
       renderStage(false);
     }
 
+    const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
     function currentTrack() {
-      if (!TOKEN) return state.tracks[state.trackIdx]; // demo playlist
+      if (!TOKEN) {
+        const t = state.tracks[state.trackIdx]; // demo playlist
+        const [posLabel, durLabel] = t.time.split(' / ');
+        return { ...t, posLabel, durLabel, art: null };
+      }
       const m = state.media;
-      if (!m) return { title: 'Nothing playing', artist: 'Play something in Spotify or Music', pct: 0, color: '#3f3f46', art: null };
+      if (!m) return { title: 'Nothing playing', artist: 'Play something in Spotify or Music', pct: 0, color: '#1ed760', art: null, posLabel: '0:00', durLabel: '0:00' };
       return {
-        title: m.title, artist: [m.artist, m.album].filter(Boolean).join(' · '),
+        title: m.title, artist: [m.artist, m.album !== m.title && m.album].filter(Boolean).join(' · '),
         pct: m.dur ? Math.min(100, Math.round(m.pos / m.dur * 100)) : 0,
         color: m.player === 'Spotify' ? '#1ed760' : '#fa2d48', art: m.art,
+        posLabel: mmss(m.pos), durLabel: mmss(m.dur),
       };
     }
 
@@ -1760,55 +1769,31 @@
         `;
       } else {
         const tr = currentTrack();
-        const armAngle = state.vinylPlaying ? '24deg' : '2deg';
-        const discSize = compact ? 'w-[146px] h-[146px]' : 'w-[168px] h-[168px]';
+        const playing = state.vinylPlaying;
+        const artSize = compact ? 150 : 176;
         bodyHtml = `
-          <div class="${anim} flex-1 flex items-center justify-between gap-2.5 min-h-0">
-            <div class="relative ${compact ? 'w-[164px]' : 'w-[190px]'} h-[172px] flex items-center justify-center shrink-0">
-              <div class="vinyl-disc ${!state.vinylPlaying ? 'vinyl-paused' : ''} ${discSize} rounded-full flex items-center justify-center relative">
-                <div class="w-[64px] h-[64px] rounded-full flex items-center justify-center border-2 border-black/40 shadow-inner" style="${tr.art ? `background: url('${esc(tr.art)}') center/cover` : `background: radial-gradient(circle at 30% 30%, #fff6 0, transparent 40%), conic-gradient(from 40deg, ${tr.color}, #111 35%, ${tr.color} 60%, #000 85%, ${tr.color})`}">
-                  <div class="w-[9px] h-[9px] rounded-full bg-[#111114] border border-white/30"></div>
-                </div>
-              </div>
-
-              <svg class="tonearm absolute top-[8px] right-[0px] w-[66px] h-[132px] pointer-events-none z-20" style="transform: rotate(${armAngle})" viewBox="0 0 70 140">
-                <circle cx="22" cy="22" r="12" fill="#3f3f46" stroke="#a1a1aa" stroke-width="2"/>
-                <circle cx="22" cy="22" r="4.5" fill="#d4d4d8"/>
-                <path d="M22 26 L22 96 L10 116" fill="none" stroke="#d4d4d8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <rect x="4" y="112" width="10" height="15" rx="2" transform="rotate(28 9 119)" fill="#f97316"/>
-              </svg>
+          <div class="${anim} flex-1 rounded-[18px] flex items-center gap-6 px-6 min-h-0 overflow-hidden" style="background: radial-gradient(120% 150% at 12% 15%, ${tr.color}55 0%, transparent 55%), linear-gradient(135deg, #10301b 0%, #0b0b0d 62%, #050506 100%)">
+            <div class="relative shrink-0 rounded-full" style="width: ${artSize}px; height: ${artSize}px; box-shadow: 0 0 0 3px ${tr.color}99, 0 16px 38px rgba(0,0,0,.6), 0 0 46px ${tr.color}40">
+              <div class="np-art w-full h-full rounded-full ${playing ? '' : 'np-paused'}" style="${tr.art ? `background: url('${esc(tr.art)}') center/cover` : `background: radial-gradient(circle at 30% 30%, #fff3 0, transparent 40%), conic-gradient(from 40deg, ${tr.color}, #111 35%, ${tr.color} 60%, #000 85%, ${tr.color})`}"></div>
+              <div class="absolute inset-0 m-auto w-[14px] h-[14px] rounded-full" style="background: #0b0b0d; box-shadow: inset 0 0 0 2px rgba(255,255,255,.28)"></div>
             </div>
 
-            <div class="flex-1 hw-card rounded-[16px] h-[172px] p-3 flex flex-col justify-between min-w-0">
-              <div class="flex items-center justify-between gap-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <img src="${REAL_ICONS.spotify}" class="w-[20px] h-[20px] rounded-[5px] shrink-0" alt="" />
-                  <span class="text-xs font-mono truncate" style="color: var(--ink-3)">33⅓ RPM</span>
+            <div class="flex-1 min-w-0 text-white">
+              <div class="text-[11px] font-semibold tracking-[0.24em] text-white/55">NOW PLAYING</div>
+              <div class="mt-1.5 text-[22px] leading-[1.15] font-bold line-clamp-2">${esc(tr.title)}</div>
+              <div class="mt-1 text-sm text-white/70 truncate">${esc(tr.artist)}</div>
+              <div class="mt-3.5">
+                <div class="h-[4px] rounded-full bg-white/15 overflow-hidden">
+                  <div id="vinyl-bar" class="h-full rounded-full" style="width: ${tr.pct}%; background: ${tr.color}"></div>
                 </div>
-                <span class="text-xs font-mono font-semibold tabular shrink-0">${c.hh}:${c.mm}</span>
-              </div>
-
-              <div class="min-w-0">
-                <div class="text-sm font-semibold truncate">${esc(tr.title)}</div>
-                <div class="text-xs truncate mt-0.5" style="color: var(--ink-2)">${esc(tr.artist)}</div>
-                <div class="mt-2">
-                  <div class="h-[5px] rounded-full overflow-hidden" style="background: var(--track-bg)">
-                    <div id="vinyl-bar" class="h-full rounded-full bg-[#1ed760]" style="width: ${tr.pct}%"></div>
-                  </div>
+                <div class="mt-1 flex justify-between text-[11px] font-mono tabular text-white/50">
+                  <span id="np-pos">${tr.posLabel}</span><span>${tr.durLabel}</span>
                 </div>
               </div>
-
-              <div class="grid grid-cols-3 gap-1.5">
-                <button onclick="nextTrack(-1)" class="h-[32px] rounded-[9px] hw-row flex items-center justify-center cursor-pointer active:scale-95">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
-                </button>
-                <button onclick="toggleMedia()"
-                  class="h-[32px] rounded-[9px] bg-[#1ed760] text-[#09090b] font-semibold text-xs flex items-center justify-center cursor-pointer shadow-sm active:scale-95">
-                  ${state.vinylPlaying ? 'Pause' : 'Play'}
-                </button>
-                <button onclick="nextTrack(1)" class="h-[32px] rounded-[9px] hw-row flex items-center justify-center cursor-pointer active:scale-95">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-                </button>
+              <div class="mt-2 flex items-center justify-center gap-8">
+                <button onclick="nextTrack(-1)" aria-label="Previous track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+                <button onclick="toggleMedia()" aria-label="${playing ? 'Pause' : 'Play'}" class="w-[54px] h-[54px] rounded-full bg-white text-[#0b0b0d] flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer">${playing ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>' : '<svg class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>'}</button>
+                <button onclick="nextTrack(1)" aria-label="Next track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
               </div>
             </div>
           </div>
@@ -1993,8 +1978,11 @@
         // progress-only updates touch the bar, so the spinning record doesn't restart every 2s
         if (onStandby && state.standbyFace === 'vinyl') {
           const bar = document.getElementById('vinyl-bar');
-          if (sameTrack && bar) bar.style.width = currentTrack().pct + '%';
-          else renderStage(false);
+          if (sameTrack && bar) {
+            const t = currentTrack();
+            bar.style.width = t.pct + '%';
+            document.getElementById('np-pos').textContent = t.posLabel;
+          } else renderStage(false);
         }
       }
       if ('tempC' in s) {
