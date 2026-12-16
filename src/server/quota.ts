@@ -174,23 +174,32 @@ export class AntigravityReader {
     this.runner = runner;
   }
 
-  private async endpoints(): Promise<Array<{ port: number; csrf: string }>> {
-    const ps = await this.runner('/bin/ps', ['-ax', '-ww', '-o', 'pid=,args=']);
+  /** Antigravity 2.4x passes the CSRF token in the environment instead of on the command line. */
+  private async envCsrf(pid: number): Promise<string | null> {
+    const r = await this.runner('/bin/ps', ['eww', '-o', 'command=', '-p', String(pid)]);
+    return r.stdout.match(/ANTIGRAVITY_SERVER_CSRF_TOKEN=(\S+)/)?.[1] ?? null;
+  }
+
+  private async endpoints(procs: AgProcess[]): Promise<Array<{ port: number; csrf: string }>> {
     const eps: Array<{ port: number; csrf: string }> = [];
-    for (const p of parseAntigravityProcesses(ps.stdout)) {
-      if (p.httpsPort && p.csrf) eps.push({ port: p.httpsPort, csrf: p.csrf });
-      if (p.httpsPort === 0 && p.csrf) {
+    for (const p of procs) {
+      const csrf = p.csrf ?? await this.envCsrf(p.pid);
+      if (!csrf) continue;
+      if (p.httpsPort) eps.push({ port: p.httpsPort, csrf });
+      if (p.httpsPort === 0) {
         // port chosen at start-up: try what the process listens on
         const l = await this.runner('/usr/sbin/lsof', ['-nP', '-a', '-p', String(p.pid), '-iTCP', '-sTCP:LISTEN', '-Fn']);
-        for (const m of l.stdout.matchAll(/:(\d+)\n?/g)) eps.push({ port: Number(m[1]), csrf: p.csrf });
+        for (const m of l.stdout.matchAll(/:(\d+)$/gm)) eps.push({ port: Number(m[1]), csrf });
       }
     }
     return eps.slice(0, 8);
   }
 
   async refresh(): Promise<AntigravityQuota> {
-    const eps = await this.endpoints();
-    if (!eps.length) return (this.last = { ...this.last, running: false, error: null });
+    const ps = await this.runner('/bin/ps', ['-ax', '-ww', '-o', 'pid=,args=']);
+    const procs = parseAntigravityProcesses(ps.stdout);
+    if (!procs.length) return (this.last = { ...this.last, running: false, error: null });
+    const eps = await this.endpoints(procs);
     for (const ep of eps) {
       const base = `https://127.0.0.1:${ep.port}/exa.language_server_pb.LanguageServerService`;
       const groups = parseAntigravity(await postLoopback(`${base}/RetrieveUserQuotaSummary`, ep.csrf));

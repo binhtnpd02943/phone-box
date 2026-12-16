@@ -73,3 +73,17 @@ test('parseAntigravity ignores unknown shapes instead of inventing healthy quota
   assert.deepEqual(parseAntigravity({}), []);
   assert.deepEqual(parseAntigravity({ groups: [{ displayName: 'X', buckets: [{ window: '5h' }] }] }), []);
 });
+
+test('AntigravityReader finds the CSRF token in the environment of Antigravity 2.4x', async () => {
+  const { AntigravityReader } = await import('../src/server/quota.ts');
+  const calls: string[] = [];
+  const reader = new AntigravityReader(async (cmd, args) => {
+    calls.push([cmd, ...args].join(' '));
+    if (args[0] === '-ax') return { ok: true, stdout: ' 77 /Applications/Antigravity.app/x/language_server --standalone --override_ide_name antigravity --https_server_port 0\n', stderr: '' };
+    if (args[0] === 'eww') return { ok: true, stdout: '/x/language_server A=1 ANTIGRAVITY_SERVER_CSRF_TOKEN=tok-123 B=2', stderr: '' };
+    return { ok: true, stdout: 'p77\nf9\nn127.0.0.1:1\n', stderr: '' }; // lsof: port 1 refuses, so no quota
+  });
+  const q = await reader.refresh();
+  assert.equal(q.running, true);
+  assert.ok(calls.some(c => c.includes('lsof') && c.includes('-p 77')));
+});
