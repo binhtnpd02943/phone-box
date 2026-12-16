@@ -155,7 +155,7 @@ export class MacBridge {
     const script = `tell application "${p.name}"
   if player state is stopped then return "${p.name}" & tab & "stopped"
   set t to current track
-  return "${p.name}" & tab & (player state as text) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (round (player position)) & tab & (round ((duration of t) / ${p.durDivisor})) & tab & ${p.art}
+  return "${p.name}" & tab & (player state as text) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (round (get player position)) & tab & (round ((duration of t) / ${p.durDivisor})) & tab & ${p.art}
 end tell`;
     const r = await this.runner('/usr/bin/osascript', ['-e', script]);
     return r.ok ? parseMedia(r.stdout) : null;
