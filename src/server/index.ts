@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { ApprovalQueue, hookOutput, type Decision } from './approvals.ts';
+import { ApprovalQueue, hookOutput, type Answer } from './approvals.ts';
 import { AntigravityReader, ClaudeReader } from './quota.ts';
 import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
 
@@ -19,14 +19,14 @@ type Cmd =
   | { type: 'action'; id: string }
   | { type: 'volume'; value: number }
   | { type: 'brightness'; value: number }
-  | { type: 'prompt'; id: string; decision: Decision }
+  | { type: 'prompt'; id: string; answer: Answer }
   | { type: 'media'; cmd: 'toggle' | 'next' | 'prev' };
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 };
-const MAX_BODY = 4096;
+const MAX_BODY = 8192;
 // hook input carries the whole tool_input (a Write can hold a large file)
 const MAX_HOOK_BODY = 8 * 1024 * 1024;
 const APPROVAL_TIMEOUT_MS = 120_000;
@@ -51,6 +51,14 @@ export function tokenMatches(expected: string, given: string | null | undefined)
 }
 
 /** Validates an untrusted command body against the deck config. */
+/** A small object of string → string (question → answer), or null if it is anything else. */
+function stringMap(v: unknown): Record<string, string> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const entries = Object.entries(v);
+  if (entries.length > 8 || entries.some(([k, x]) => typeof x !== 'string' || k.length > 400 || x.length > 600)) return null;
+  return Object.fromEntries(entries) as Record<string, string>;
+}
+
 export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   if (!raw || typeof raw !== 'object') return null;
   const c = raw as Record<string, unknown>;
@@ -58,8 +66,11 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   if (c.type === 'action' && cfg.actions.some(a => a.id === c.id)) return { type: 'action', id: c.id as string };
   if ((c.type === 'volume' || c.type === 'brightness') && Number.isFinite(c.value))
     return { type: c.type, value: clampPct(c.value) };
-  if (c.type === 'prompt' && typeof c.id === 'string' && (c.decision === 'allow' || c.decision === 'deny'))
-    return { type: 'prompt', id: c.id, decision: c.decision };
+  if (c.type === 'prompt' && typeof c.id === 'string' && (c.decision === 'allow' || c.decision === 'deny' || c.decision === 'mac')) {
+    const answers = c.answers === undefined ? undefined : stringMap(c.answers);
+    if (answers === null) return null;
+    return { type: 'prompt', id: c.id, answer: { decision: c.decision, ...(c.always === true ? { always: true } : {}), ...(answers ? { answers } : {}) } };
+  }
   if (c.type === 'media' && (c.cmd === 'toggle' || c.cmd === 'next' || c.cmd === 'prev')) return { type: 'media', cmd: c.cmd };
   return null;
 }
@@ -162,8 +173,9 @@ export function createCockpit(opts: {
         patch({ vol: cmd.value });
         return { ok: true, message: `Volume ${cmd.value}%` };
       case 'prompt': {
-        const ok = approvals.resolve(cmd.id, cmd.decision);
-        return { ok, message: !ok ? 'Already answered' : cmd.decision === 'allow' ? 'Approved · Claude Code continues' : 'Denied' };
+        const ok = approvals.resolve(cmd.id, cmd.answer);
+        const done = { allow: 'Approved · Claude Code continues', deny: 'Denied', mac: 'Answer it on the Mac' }[cmd.answer.decision];
+        return { ok, message: ok ? done : 'Already answered' };
       }
       case 'media': {
         const ok = !!state.media && await mac.mediaControl(state.media.player, cmd.cmd);
@@ -268,10 +280,10 @@ export function createCockpit(opts: {
       if (pathname !== '/api/hooks/claude/permission' || !clients.size) return noDecision();
       const gone = new AbortController();
       res.on('close', () => gone.abort());
-      const decision = await approvals.request(input as object, APPROVAL_TIMEOUT_MS, gone.signal);
-      console.log(`[approval] ${decision ?? 'no decision (terminal)'}`);
-      if (!decision) return noDecision();
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(hookOutput(decision)));
+      const reply = await approvals.request(input as object, APPROVAL_TIMEOUT_MS, gone.signal);
+      console.log(`[approval] ${reply ? reply.answer.decision + (reply.answer.always ? ' always' : '') : 'no decision (terminal)'}`);
+      if (!reply) return noDecision();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(hookOutput(reply)));
     } catch (e) {
       console.error('[hook]', (e as Error).message);
       noDecision();

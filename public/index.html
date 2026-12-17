@@ -9,6 +9,9 @@
   <title>PhoneBox</title>
   <!-- shortcut: Tailwind v3.4 play runtime vendored for offline LAN use; precompile to static CSS if first paint on A11 feels slow. -->
   <script src="/vendor/tailwind.js"></script>
+  <link rel="stylesheet" href="/cockpit.css" />
+  <script src="/bento.js"></script>
+  <script src="/claude.js"></script>
   <style>
     .tabular { font-variant-numeric: tabular-nums; }
 
@@ -31,7 +34,7 @@
 
       --socket-bg: #040406;
       --socket-shadow: inset 0 2.5px 5px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.07);
-      --dormant-filter: brightness(0.68) saturate(0.82);
+      --dormant-filter: brightness(0.72) saturate(0.7);
 
       --strip-bg: linear-gradient(180deg, #0b0b0f 0%, #111117 100%);
       --strip-border: rgba(255, 255, 255, 0.09);
@@ -298,6 +301,13 @@
       transform: rotateX(0deg) rotateY(0deg) scale(0.89) translateY(2px) !important;
       transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
+
+    /* Dark mode: iOS Home Screen feel. Icons sit flat on a charcoal plate, no wells, no glow. */
+    .theme-dark .deck-faceplate { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.05); }
+    .theme-dark .lcd-socket { background: transparent; box-shadow: none; }
+    .theme-dark .lcd-socket-front { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+    .theme-dark .lcd-lens { box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6); }
+    .theme-dark .acrylic-dome { background: none; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
 
     .lcd-dormant { filter: var(--dormant-filter); }
     .lcd-socket:hover .lcd-dormant { filter: none; opacity: 1; }
@@ -1172,6 +1182,7 @@
         if (t) t.textContent = pct + '%';
         if (b) { b.style.transition = 'none'; b.style.width = pct + '%'; }
       }
+      paintLevel(scrubbing.kind);
       sendScrub(scrubbing.kind);
     }
 
@@ -1249,6 +1260,7 @@
 
     function renderAppsView(animate) {
       return `
+        <div class="bento"><div class="bento-left">
         ${renderPager('apps', state.macApps, (app, i) => {
               const isFront = state.frontApp === app.id && app.running;
               return `
@@ -1274,8 +1286,9 @@
                 </button>
               `;
             })}
-        <div class="pt-[7px] strip-slot">
-          ${renderSystemStrip()}
+        <div id="bento-mini" class="bento-mini">${renderBentoMini()}</div>
+        </div>
+        <div id="bento-np" class="bento-np">${renderBentoNp()}</div>
         </div>
       `;
     }
@@ -1532,37 +1545,6 @@
     }
 
     const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-
-    function renderPromptView() {
-      const p = state.prompts[0] || { tool: 'Bash', detail: '$ bun run mac-daemon --lan --port 8788', project: 'phone-box' };
-      const queue = state.prompts.length > 1 ? ` · 1/${state.prompts.length}` : '';
-      return `
-        <div class="key-cascade flex-1 hw-card rounded-[15px] p-3.5 flex flex-col justify-between" style="border-color: #f97316">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <img src="${REAL_ICONS.claude}" class="w-[24px] h-[24px] rounded-[6px] shadow-sm" alt="" />
-                <span class="text-sm font-semibold whitespace-nowrap">Claude CLI Permission</span>
-              </div>
-              <span class="text-xs font-mono text-[#f97316] whitespace-nowrap">${esc(p.tool)}${queue}</span>
-            </div>
-            <div class="mt-2.5 hw-row rounded-[10px] p-2.5 font-mono text-xs space-y-1">
-              <div class="font-semibold break-all line-clamp-3">${esc(p.detail)}</div>
-              <div style="color: var(--ink-3)">${esc(p.project || 'Claude Code')} · Waiting for your tap</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 pt-2">
-            <button onclick="answerPrompt('deny')" class="h-[48px] rounded-[12px] hw-row font-semibold text-sm cursor-pointer">
-              Deny
-            </button>
-            <button onclick="answerPrompt('allow')" class="h-[48px] rounded-[12px] bg-[#10b981] text-white font-semibold text-sm shadow cursor-pointer">
-              Approve Run
-            </button>
-          </div>
-        </div>
-      `;
-    }
 
     function toggleStandbyNight() {
       state.standbyNight = !state.standbyNight;
@@ -1875,19 +1857,8 @@
       if (state.mode === 'quota' && !state.cliPrompt && !state.cliDone) renderStage(false);
     }
 
-    function answerPrompt(decision) {
-      const p = state.prompts[0];
-      if (!p || !TOKEN) {
-        // demo card from the toolbar
-        state.cliPrompt = false; renderConsole(); renderStage(false);
-        flashHud(decision === 'allow' ? 'Approved & Executed' : 'Command Denied', decision === 'allow' ? '#10b981' : '#ef4444', 'claude');
-        return;
-      }
-      api({ type: 'prompt', id: p.id, decision }).then(r =>
-        flashHud(r.message, r.ok ? (decision === 'allow' ? '#10b981' : '#ef4444') : '#f59e0b', 'claude'));
-    }
-
     function applyPrompts(list) {
+      trackDeadlines(list);
       const isNew = list.length && !list.some(c => state.prompts.some(o => o.id === c.id)) || list.length > state.prompts.length;
       state.prompts = list;
       state.cliPrompt = list.length > 0;
@@ -1953,9 +1924,9 @@
       if (s.running) renderConsole(); // rail badge counts running apps
       if ('vol' in s && !scrubbing) state.macVol = s.vol;
       if ('bri' in s && !scrubbing) state.macBri = s.bri;
-      if ('cpu' in s) state.cpuLoad = s.cpu;
+      if ('cpu' in s) { state.cpuLoad = s.cpu; pushHist('cpu', s.cpu); }
       if ('ip' in s) state.ip = s.ip;
-      if ('ms' in s) state.ms = s.ms;
+      if ('ms' in s) { state.ms = s.ms; pushHist('ms', s.ms); }
       if ('thermal' in s) state.thermal = s.thermal;
       if ('out' in s) state.outName = s.out;
       if ('micMuted' in s && s.micMuted !== state.micMuted) {
@@ -1963,6 +1934,7 @@
         if (state.mode === 'macros') renderStage(false);
       }
       if (!scrubbing) document.querySelectorAll('.strip-slot').forEach(el => { el.innerHTML = renderSystemStrip(); });
+      if (state.mode === 'apps' && !state.cliPrompt) refreshBento(s);
       const onStandby = state.mode === 'standby' && !state.cliPrompt && !state.cliDone;
       if ('media' in s) {
         const prev = state.media, m = s.media;

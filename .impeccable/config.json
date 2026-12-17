@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "docs/mockups/iphone-x-v13-dribbble.html"
+        ],
+        "createdAt": "2026-12-16T17:27:18.683Z",
+        "reason": "Claude: the only gradient text is the 'slide to allow' label shimmer, the iOS slide-to-unlock affordance that signals the track is draggable; not decorative heading/metric text"
+      }
+    ]
+  }
+}

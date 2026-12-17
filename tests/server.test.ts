@@ -45,6 +45,16 @@ test('parseCmd only accepts configured ids and clamps values', () => {
   assert.equal(parseCmd({ type: 'volume', value: 'loud' }, cfg), null);
 });
 
+test('parseCmd reads prompt answers: decision, always, answers map', () => {
+  assert.deepEqual(parseCmd({ type: 'prompt', id: 'x', decision: 'allow', always: true }, cfg),
+    { type: 'prompt', id: 'x', answer: { decision: 'allow', always: true } });
+  assert.deepEqual(parseCmd({ type: 'prompt', id: 'x', decision: 'mac' }, cfg), { type: 'prompt', id: 'x', answer: { decision: 'mac' } });
+  assert.deepEqual(parseCmd({ type: 'prompt', id: 'x', decision: 'allow', answers: { 'Which?': 'A' } }, cfg),
+    { type: 'prompt', id: 'x', answer: { decision: 'allow', answers: { 'Which?': 'A' } } });
+  assert.equal(parseCmd({ type: 'prompt', id: 'x', decision: 'allow', answers: { q: 1 } }, cfg), null);
+  assert.equal(parseCmd({ type: 'prompt', id: 'x', decision: 'maybe' }, cfg), null);
+});
+
 test('API refuses requests without the pairing token', async () => {
   const c = await start(okRunner);
   try {
