@@ -48,18 +48,18 @@ function renderBentoMini() {
   const netColor = ms == null ? '#ef4444' : ms < 60 ? '#30d158' : ms < 150 ? '#f59e0b' : '#ef4444';
   return `
     <button class="bento-tile b-cpu text-left" onclick="flashHud('Apple Silicon load: ${state.cpuLoad}%', '#0ea5e9')">
-      ${bentoDial(state.cpuLoad / 100, 88)}
+      ${bentoDial(state.cpuLoad / 100, 64)}
       <div class="min-w-0">
         <div class="b-cap">CPU</div>
         <div class="flex items-center gap-1.5 text-[13px] mt-1" style="color: var(--ink-1)"><span class="b-dot" style="background:${therm[1]}"></span>${therm[0]}</div>
-        <div class="text-[11px] mt-1.5 whitespace-nowrap" style="color: var(--ink-2)">peak ${peak}%</div>
+        <div class="text-[11px] mt-0.5 whitespace-nowrap" style="color: var(--ink-2)">peak ${peak}%</div>
       </div>
     </button>
     <button class="bento-tile b-net text-left" onclick="flashHud('LAN ${state.ip || 'unknown'}', '#10b981')">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0"><div class="b-cap">Network</div>
           <div class="flex items-center gap-1.5 text-[11.5px] mt-1" style="color: var(--ink-2)"><span class="b-dot" style="background:${netColor}"></span>LAN ${ipShort()}</div></div>
-        <span class="b-thin text-[28px]">${ms == null ? '–' : ms}<small>ms</small></span>
+        <span class="b-thin">${ms == null ? '–' : ms}<small>ms</small></span>
       </div>
       ${bentoNetBars()}
     </button>`;
@@ -96,7 +96,7 @@ function renderBentoNp() {
     <div class="np-vol">
       <div class="b-cap">Volume · ${outShort()}</div>
       <div id="np-vol-val" class="b-thin">${state.macVol}<small>%</small></div>
-      ${bentoRamp('vol', state.macVol, 24, 26, '#fff', .28)}
+      ${bentoRamp('vol', state.macVol, 24, 26, 'var(--np-fg)', .28)}
     </div>
     <div class="np-bri">${NP_ICONS.sun}<div class="flex-1">${bentoRamp('bri', state.macBri, 24, 9, '#ffb340', .9)}</div><span id="np-bri-val">${state.macBri == null ? 'n/a' : state.macBri + '%'}</span></div>
     <div class="np-ctrl">
