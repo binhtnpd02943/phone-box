@@ -56,7 +56,7 @@ function paceWeek(used, resetsAt, name, now, anim, delay) {
   return `
     <section class="${anim} bento-tile pace-wk" style="animation-delay:${delay}ms">
       <div class="b-cap pace-cap">${esc(name)}<span>${p ? paceDay(p.end) : ''}</span></div>
-      <div class="b-thin pace-wk-num">${100 - used}<small>%</small></div>
+      <div class="b-thin pace-wk-num">${used}<small>%</small></div>
       <div class="pace-inst">${paceRails(used, p, 28, false)}</div>
       <div class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</div>
     </section>`;
@@ -85,8 +85,8 @@ function renderClaudePace(cl, accounts, anim) {
         </div>
         <div class="pace-readout">
           <div class="b-cap">Session · 5h</div>
-          <div class="b-thin pace-big">${100 - cl.sessionUsed}<small>%</small></div>
-          <div class="pace-sub">left of the window</div>
+          <div class="b-thin pace-big">${cl.sessionUsed}<small>%</small></div>
+          <div class="pace-sub">used of this window</div>
         </div>
         <div class="pace-inst">
           ${paceRails(cl.sessionUsed, p, 48, true)}${scale}

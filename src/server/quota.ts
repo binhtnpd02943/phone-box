@@ -33,10 +33,10 @@ export function parseClaudeUsage(body: unknown): Pick<ClaudeQuota, 'session' | '
   const limits = Array.isArray(root.limits) ? root.limits.map(obj) : [];
   const byKind = (k: string) => limits.find(l => l.kind === k);
   const lim = (l: Obj | undefined): Limit | null =>
-    l && num(l.percent) != null ? { used: Math.round(num(l.percent)!), resetsAt: str(l.resets_at) } : null;
+    l && num(l.percent) != null ? { used: Math.floor(num(l.percent)!), resetsAt: str(l.resets_at) } : null;
   const legacy = (k: string): Limit | null => {
     const o = obj(root[k]);
-    return num(o.utilization) != null ? { used: Math.round(num(o.utilization)!), resetsAt: str(o.resets_at) } : null;
+    return num(o.utilization) != null ? { used: Math.floor(num(o.utilization)!), resetsAt: str(o.resets_at) } : null;
   };
   const scopedRaw = byKind('weekly_scoped');
   const scoped = lim(scopedRaw);

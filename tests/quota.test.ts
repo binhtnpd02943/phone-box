@@ -5,7 +5,7 @@ import { parseAntigravity, parseAntigravityProcesses, parseClaudeUsage, planName
 test('parseClaudeUsage reads session, weekly and a model-scoped weekly limit', () => {
   const q = parseClaudeUsage({
     limits: [
-      { kind: 'session', percent: 17, resets_at: '2026-12-16T18:30:00Z' },
+      { kind: 'session', percent: 17.6, resets_at: '2026-12-16T18:30:00Z' },
       { kind: 'weekly_all', percent: 43, resets_at: '2026-12-19T11:00:00Z' },
       { kind: 'weekly_scoped', percent: 5, resets_at: '2026-12-19T11:00:00Z', scope: { model: { display_name: 'Fable' } } },
     ],

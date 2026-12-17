@@ -1854,8 +1854,9 @@
       const cl = state.claudeAccounts[state.activeClaudeIdx] || {};
       const lefts = (state.antigravity.running === false ? [] : state.antigravity.buckets).flatMap(b => b.rows).filter(r => !r.gated).map(r => r.left)
         .concat([cl.sessionUsed, cl.weeklyUsed].filter(v => typeof v === 'number').map(v => 100 - v));
-      const min = lefts.length ? Math.min(...lefts) : 100;
-      return { text: min + '%', alert: min <= 15 };
+      // shown as used, the way Claude reports it
+      const used = 100 - (lefts.length ? Math.min(...lefts) : 100);
+      return { text: used + '%', alert: used >= 85 };
     }
 
     function applyQuota(q) {
