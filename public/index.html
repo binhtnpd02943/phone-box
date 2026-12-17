@@ -1548,9 +1548,11 @@
         </div>
       `;
 
+      // Antigravity's quota is only readable while it runs; when it is closed Claude takes the whole screen.
+      const agOn = state.antigravity.running !== false;
       return `
-        <div class="flex-1 grid grid-cols-2 gap-2 min-h-0">
-          ${agCard}
+        <div class="flex-1 grid ${agOn ? 'grid-cols-2' : 'grid-cols-1'} gap-2 min-h-0">
+          ${agOn ? agCard : ''}
           ${claudeCard}
         </div>
       `;
@@ -1845,7 +1847,7 @@
     }
     function quotaBadge() {
       const cl = state.claudeAccounts[state.activeClaudeIdx] || {};
-      const lefts = state.antigravity.buckets.flatMap(b => b.rows).filter(r => !r.gated).map(r => r.left)
+      const lefts = (state.antigravity.running === false ? [] : state.antigravity.buckets).flatMap(b => b.rows).filter(r => !r.gated).map(r => r.left)
         .concat([cl.sessionUsed, cl.weeklyUsed].filter(v => typeof v === 'number').map(v => 100 - v));
       const min = lefts.length ? Math.min(...lefts) : 100;
       return { text: min + '%', alert: min <= 15 };
