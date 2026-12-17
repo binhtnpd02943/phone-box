@@ -1261,6 +1261,14 @@
       `;
     }
 
+    // bundled art first; a live deck asks the Mac for the app's own icon; the offline demo keeps its letter tiles
+    function appIconHtml(app) {
+      const src = REAL_ICONS[app.id] || (TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png` : null);
+      if (!src) return placeholderTile(app.tile ? app : { ...app, tile: [app.glow, '#111114', app.name[0]] });
+      // an app missing from the Mac has no icon; leave the key dark rather than a broken image
+      return `<img src="${src}" alt="${esc(app.name)}" onerror="this.remove()" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;
+    }
+
     function renderAppsView(animate) {
       return `
         <div class="bento"><div class="bento-left">
@@ -1279,7 +1287,7 @@
                   class="${animate ? 'key-cascade' : ''} lcd-socket ${isFront ? 'lcd-socket-front' : ''} cursor-pointer">
                   <div class="shock-ring"></div>
                   <div id="lens-${app.id}" class="lcd-lens ${!app.running ? 'lcd-dormant' : ''}">
-                    ${app.tile ? placeholderTile(app) : `<img src="${REAL_ICONS[app.id]}" alt="${app.name}" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`}
+                    ${appIconHtml(app)}
                     <div class="acrylic-dome"></div>
                     <div class="sheen-flash"></div>
                     <span id="dot-${app.id}" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full z-30 transition-all ${
@@ -1997,7 +2005,7 @@
         const cfg = await r.json();
         state.macApps = cfg.apps.map(a => ({
           ...a, running: false, glowSoft: withAlpha(a.glow, 0.4),
-          tile: a.tile || (REAL_ICONS[a.id] ? undefined : [a.glow, '#111114', a.name[0]]),
+          tile: a.tile,
         }));
         state.actionKeys = cfg.actions.map(a => ({
           id: a.id, iconKey: a.icon || null, name: a.name, glow: a.glow, glowSoft: withAlpha(a.glow, 0.4), msg: a.name,

@@ -53,23 +53,49 @@
       "id": "postman",
       "name": "Postman",
       "bundleId": "com.postmanlabs.mac",
-      "glow": "#ff6c37",
-      "tile": [
-        "#ff8a5c",
-        "#ff6c37",
-        "P"
-      ]
+      "glow": "#ff6c37"
     },
     {
       "id": "xcode",
       "name": "Xcode",
       "bundleId": "com.apple.dt.Xcode",
-      "glow": "#1e90ff",
-      "tile": [
-        "#4fb3ff",
-        "#1565c0",
-        "X"
-      ]
+      "glow": "#1e90ff"
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "bundleId": "com.apple.Notes",
+      "glow": "#f5c400"
+    },
+    {
+      "id": "safari",
+      "name": "Safari",
+      "bundleId": "com.apple.Safari",
+      "glow": "#0a84ff"
+    },
+    {
+      "id": "finder",
+      "name": "Finder",
+      "bundleId": "com.apple.finder",
+      "glow": "#3b9cff"
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "bundleId": "com.apple.iCal",
+      "glow": "#ff3b30"
+    },
+    {
+      "id": "messages",
+      "name": "Messages",
+      "bundleId": "com.apple.MobileSMS",
+      "glow": "#30d158"
+    },
+    {
+      "id": "settings",
+      "name": "System Settings",
+      "bundleId": "com.apple.systempreferences",
+      "glow": "#8e8e93"
     }
   ],
   "actions": [

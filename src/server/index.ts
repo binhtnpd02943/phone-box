@@ -80,12 +80,14 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
 }
 
 export function createCockpit(opts: {
-  cfg: DeckConfig; token: string; mac?: MacBridge; publicDir?: string; pollMs?: number;
+  cfg: DeckConfig; token: string; mac?: MacBridge; publicDir?: string; iconDir?: string; pollMs?: number;
   claude?: ClaudeReader; antigravity?: AntigravityReader;
 }) {
   const { cfg, token } = opts;
   const mac = opts.mac ?? new MacBridge();
   const publicDir = path.resolve(opts.publicDir ?? 'public');
+  const iconDir = path.resolve(opts.iconDir ?? 'data/icons');
+  const iconJobs = new Map<string, Promise<boolean>>();
   const clients = new Set<http.ServerResponse>();
   const appByBundle = new Map(cfg.apps.map(a => [a.bundleId, a.id]));
 
@@ -226,9 +228,25 @@ export function createCockpit(opts: {
     fs.createReadStream(file).pipe(res);
   }
 
+  /** A configured app's real Mac icon, extracted once and cached. Not secret, so no token. */
+  async function serveIcon(id: string, res: http.ServerResponse) {
+    const app = cfg.apps.find(a => a.id === id);
+    if (!app) return res.writeHead(404).end('Not found');
+    const file = path.join(iconDir, `${app.id}.png`);
+    if (!fs.existsSync(file)) {
+      fs.mkdirSync(iconDir, { recursive: true });
+      if (!iconJobs.has(id)) iconJobs.set(id, mac.appIcon(app.bundleId, file).finally(() => iconJobs.delete(id)));
+      if (!(await iconJobs.get(id)) || !fs.existsSync(file)) return res.writeHead(404).end('No icon');
+    }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
+    fs.createReadStream(file).pipe(res);
+  }
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
+    const icon = url.pathname.match(/^\/icons\/([\w-]+)\.png$/);
+    if (icon) return serveIcon(icon[1], res);
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
     if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 

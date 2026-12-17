@@ -22,7 +22,8 @@ async function start(runner: Runner) {
   // quota readers stubbed: tests must not hit Anthropic or read the Keychain
   const claude = { last: { email: '', org: '', plan: 'Claude', session: null, weekly: null, scoped: null, error: null, updatedAt: Date.now() }, refresh: async () => claude.last } as unknown as ClaudeReader;
   const antigravity = { last: { plan: 'Antigravity', groups: [], running: false, error: null, updatedAt: null }, refresh: async () => antigravity.last } as unknown as AntigravityReader;
-  const c = createCockpit({ cfg, token: TOKEN, mac, publicDir, pollMs: 60_000, claude, antigravity });
+  const iconDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-icons-'));
+  const c = createCockpit({ cfg, token: TOKEN, mac, publicDir, iconDir, pollMs: 60_000, claude, antigravity });
   await new Promise<void>(r => c.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(c.server.address() as { port: number }).port}`;
   return { ...c, base, calls };
@@ -131,4 +132,24 @@ test('a Claude Code prompt reaches the phone and its Approve goes back as the ho
     assert.deepEqual(await (await hook).json(),
       { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow' } } });
   } finally { ctrl.abort(); await c.close(); }
+});
+
+test('icons: a configured app gets its Mac icon once, anything else is 404', async () => {
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  const c = await start(async (cmd, args) => {
+    if (cmd.endsWith('osascript') && args[0] === '-l') return { ok: true, stdout: 'ok\n', stderr: '' };
+    if (cmd.endsWith('sips')) fs.writeFileSync(args[args.length - 1], png);
+    return okRunner(cmd, args);
+  });
+  try {
+    const first = await fetch(`${c.base}/icons/chrome.png`);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await first.arrayBuffer()), png);
+    assert.equal((await fetch(`${c.base}/icons/chrome.png`)).status, 200);
+    assert.equal(c.calls.filter(x => x[0].endsWith('osascript') && x[1] === '-l').length, 1, 'cached after the first extraction');
+    assert.equal(c.calls.find(x => x[0].endsWith('osascript') && x[1] === '-l')?.[5], 'com.google.Chrome');
+    assert.equal((await fetch(`${c.base}/icons/unknown.png`)).status, 404);
+    assert.equal((await fetch(`${c.base}/icons/..%2Fsecret.png`)).status, 404);
+  } finally { await c.close(); }
 });
