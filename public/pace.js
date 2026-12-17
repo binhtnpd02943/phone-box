@@ -84,7 +84,7 @@ function renderClaudePace(cl, accounts, anim) {
           <div class="pace-end">${status}${switcher}</div>
         </div>
         <div class="pace-readout">
-          <div class="b-cap">Session · 5h</div>
+          <div class="b-cap">5-hour limit</div>
           <div class="b-thin pace-big">${cl.sessionUsed}<small>%</small></div>
           <div class="pace-sub">used of this window</div>
         </div>
@@ -95,7 +95,7 @@ function renderClaudePace(cl, accounts, anim) {
         </div>
       </section>
       <div class="pace-pair">
-        ${paceWeek(cl.weeklyUsed, cl.weeklyAt, 'Weekly', now, anim, 40)}
+        ${paceWeek(cl.weeklyUsed, cl.weeklyAt, 'Weekly limit', now, anim, 40)}
         ${cl.scopedLabel === null ? '' : paceWeek(cl.fableUsed, cl.fableAt, cl.scopedLabel ?? 'Fable', now, anim, 80)}
       </div>
     </div>`;
