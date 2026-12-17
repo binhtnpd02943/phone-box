@@ -55,6 +55,8 @@ function shellHtml(cmd, danger) {
 }
 
 const baseName = p => String(p).split('/').filter(Boolean).pop() || p;
+// a long path keeps its end, where the file name is
+const tailCut = (s, n) => (s.length > n ? '…' + s.slice(-(n - 1)) : s);
 
 function permissionPane(c) {
   const danger = c.risk === 'danger';
@@ -63,7 +65,7 @@ function permissionPane(c) {
   const body = c.kind === 'bash'
     ? `<div class="cmd">${shellHtml(c.detail, danger)}</div>${c.description ? `<div class="why">${esc(c.description)}</div>` : ''}`
     : c.kind === 'edit'
-      ? `<div class="why">${esc(c.cwd && c.detail.startsWith(c.cwd + '/') ? c.detail.slice(c.cwd.length + 1) : c.detail)}</div><div class="tm-diff">${c.diff.map(l => `<div class="${l.op === '-' ? 'm' : 'p'}">${l.op} ${esc(l.text)}</div>`).join('')}</div>`
+      ? `<div class="why">${esc(tailCut(c.cwd && c.detail.startsWith(c.cwd + '/') ? c.detail.slice(c.cwd.length + 1) : c.detail, 34))}</div><div class="tm-diff">${c.diff.map(l => `<div class="${l.op === '-' ? 'm' : 'p'}">${l.op} ${esc(l.text)}</div>`).join('')}</div>`
       : `<div class="cmd">${esc(c.detail)}</div>${c.description ? `<div class="why">${esc(c.description)}</div>` : ''}`;
   const ask = c.kind === 'edit'
     ? `Do you want to ${isWrite ? 'create' : 'make this edit to'} <b>${esc(baseName(c.detail))}</b>?`

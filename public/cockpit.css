@@ -85,13 +85,14 @@
 .tm-tag { margin-left: auto; color: var(--grn); } .tm-tag.danger { color: var(--red); } .tm-tag.write, .tm-tag.network, .tm-tag.exec { color: var(--yel); }
 .tm h4 { font: 700 13.5px/1.3 ui-monospace, "SF Mono", Menlo, monospace; margin: 8px 0 0; }
 .tm > * { flex: none; }
-.tm-box { border: 1px solid #4a4d63; border-radius: 9px; padding: 6px 11px; }
+/* the box is the only part that gives up height, so the choices and the footer always stay on screen */
+.tm-box { flex: 0 1 auto !important; min-height: 0; overflow: hidden; border: 1px solid #4a4d63; border-radius: 9px; padding: 6px 11px; }
 .tm-tabs + .tm-box { margin-top: 8px; }
 .tm-head { display: flex; gap: 10px; align-items: baseline; }
 .tm-head .tm-tag { font-size: 11px; }
 .tm-box .cmd { margin-top: 1px; padding-left: 2ch; font-size: 13px; overflow-wrap: anywhere; max-height: 4.4em; overflow: hidden; }
 .tm-box .f { color: #9cdcfe; } .tm-box .s { color: #ce9178; } .tm-box .x { color: var(--red); }
-.tm-box .why { padding-left: 2ch; color: var(--dim); }
+.tm-box .why { padding-left: 2ch; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-diff { margin-top: 4px; max-height: 7.6em; overflow: hidden; font-size: 11.5px; }
 .tm-diff div { white-space: pre; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; border-radius: 2px; }
 .tm-diff .m { background: rgba(248,81,73,.15); color: #ffd7d5; } .tm-diff .p { background: rgba(46,160,67,.18); color: #e6ffec; }
