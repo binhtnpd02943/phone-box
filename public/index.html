@@ -1261,9 +1261,10 @@
       `;
     }
 
-    // a live deck shows the Mac's own icon (what the Dock shows); bundled art and letter tiles are for the offline demo
+    // a live deck shows the app's own icon from the Mac; bundled art and letter tiles are for the offline demo.
+    // ?v=2 drops icons phones cached for a day before the daemon revalidated them
     function appIconHtml(app) {
-      const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png` : REAL_ICONS[app.id];
+      const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png?v=2` : REAL_ICONS[app.id];
       if (!src) return placeholderTile(app.tile ? app : { ...app, tile: [app.glow, '#111114', app.name[0]] });
       // an app missing from the Mac has no icon; leave the key dark rather than a broken image
       return `<img src="${src}" alt="${esc(app.name)}" onerror="this.remove()" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;

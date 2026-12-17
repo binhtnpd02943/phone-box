@@ -229,7 +229,7 @@ export function createCockpit(opts: {
   }
 
   /** A configured app's real Mac icon, extracted once and cached. Not secret, so no token. */
-  async function serveIcon(id: string, res: http.ServerResponse) {
+  async function serveIcon(id: string, req: http.IncomingMessage, res: http.ServerResponse) {
     const app = cfg.apps.find(a => a.id === id);
     if (!app) return res.writeHead(404).end('Not found');
     const key = app.id;
@@ -239,7 +239,10 @@ export function createCockpit(opts: {
       if (!iconJobs.has(key)) iconJobs.set(key, mac.appIcon(app.bundleId, file).finally(() => iconJobs.delete(key)));
       if (!(await iconJobs.get(key)) || !fs.existsSync(file)) return res.writeHead(404).end('No icon');
     }
-    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
+    // revalidated each load (304 when unchanged), so a re-extracted icon reaches the phone without a stale day-long cache
+    const modified = fs.statSync(file).mtime.toUTCString();
+    if (req.headers['if-modified-since'] === modified) return res.writeHead(304).end();
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache', 'Last-Modified': modified });
     fs.createReadStream(file).pipe(res);
   }
 
@@ -247,7 +250,7 @@ export function createCockpit(opts: {
     const url = new URL(req.url ?? '/', 'http://x');
     if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
     const icon = url.pathname.match(/^\/icons\/([\w-]+)\.png$/);
-    if (icon) return serveIcon(icon[1], res);
+    if (icon) return serveIcon(icon[1], req, res);
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
     if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 
