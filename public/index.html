@@ -1261,9 +1261,9 @@
       `;
     }
 
-    // bundled art first; a live deck asks the Mac for the app's own icon; the offline demo keeps its letter tiles
+    // a live deck shows the Mac's own icon (what the Dock shows); bundled art and letter tiles are for the offline demo
     function appIconHtml(app) {
-      const src = REAL_ICONS[app.id] || (TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png` : null);
+      const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png` : REAL_ICONS[app.id];
       if (!src) return placeholderTile(app.tile ? app : { ...app, tile: [app.glow, '#111114', app.name[0]] });
       // an app missing from the Mac has no icon; leave the key dark rather than a broken image
       return `<img src="${src}" alt="${esc(app.name)}" onerror="this.remove()" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;
