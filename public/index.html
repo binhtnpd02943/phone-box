@@ -1891,6 +1891,7 @@
       return `${innerWidth}x${innerHeight}@${devicePixelRatio} ${navigator.standalone ? 'app' : 'safari'}`
         + ` safe:${['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(probe['padding' + k]) || 0).join(',')}`
         + ` screen:${screen.width}x${screen.height} client:${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`
+        + ` bg:${getComputedStyle(document.body).backgroundColor} host:${Math.round(document.getElementById('device-host').getBoundingClientRect().left)}-${Math.round(document.getElementById('device-host').getBoundingClientRect().right)}`
         + ` doc:${document.documentElement.scrollWidth} vv:${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}x${vv.scale.toFixed(2)}` : '-'} o:${window.orientation ?? '-'}`;
     }
     let vpTimer;
@@ -2006,6 +2007,17 @@
 
     // Scale the 316px-tall V.11 screen to fill the real display between the notch and the home bar.
     const DESIGN_H = 316;
+    // iOS reserves 44px on both long sides and 21px for the home bar, but only one side has the notch.
+    // Keep the notch side as given; elsewhere leave just enough to clear the rounded display corners.
+    const CORNER_CLEAR = 14;
+    function screenInsets(px) {
+      let left = px('paddingLeft'), right = px('paddingRight');
+      const angle = screen.orientation?.angle ?? window.orientation;
+      if (angle === 90) right = Math.min(right, CORNER_CLEAR);
+      else if (angle === 270 || angle === -90) left = Math.min(left, CORNER_CLEAR);
+      return { left, right, top: px('paddingTop'), bottom: Math.min(px('paddingBottom'), CORNER_CLEAR) };
+    }
+
     function fitKiosk() {
       const probe = getComputedStyle(document.getElementById('safe-probe'));
       const px = k => parseFloat(probe[k]) || 0;
@@ -2018,13 +2030,14 @@
         vw = Math.max(vw, screen.width, screen.height);
         vh = Math.max(vh, Math.min(screen.width, screen.height));
       }
-      const availW = vw - px('paddingLeft') - px('paddingRight');
-      const availH = vh - px('paddingTop') - px('paddingBottom');
+      const { left, right, top, bottom } = screenInsets(px);
+      const availW = vw - left - right;
+      const availH = vh - top - bottom;
       const s = availH / DESIGN_H;
       const host = document.getElementById('device-host');
       host.style.width = (availW / s) + 'px';
       host.style.height = DESIGN_H + 'px';
-      host.style.transform = `translate(${px('paddingLeft')}px, ${px('paddingTop')}px) scale(${s})`;
+      host.style.transform = `translate(${left}px, ${top}px) scale(${s})`;
       restorePagers();
     }
 
