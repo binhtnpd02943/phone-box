@@ -171,10 +171,10 @@ end tell`;
     return (await this.runner('/usr/bin/osascript', ['-e', `tell application "${player}" to ${verb}`])).ok;
   }
 
-  /** Writes the app's icon as a square PNG in the deck's theme; false when the app is not installed. */
-  async appIcon(bundleId: string, theme: 'light' | 'dark', outFile: string): Promise<boolean> {
+  /** Writes the app's own icon as a square PNG; false when the app is not installed. */
+  async appIcon(bundleId: string, outFile: string): Promise<boolean> {
     if (!(await this.ensureHelper())) return false;
-    return (await this.runner(HELPER, ['icon', bundleId, theme, String(ICON_PX), outFile], ICON_TIMEOUT_MS)).ok;
+    return (await this.runner(HELPER, ['icon', bundleId, String(ICON_PX), outFile], ICON_TIMEOUT_MS)).ok;
   }
 
   async launch(app: AppConfig) {

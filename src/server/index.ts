@@ -229,14 +229,14 @@ export function createCockpit(opts: {
   }
 
   /** A configured app's real Mac icon, extracted once and cached. Not secret, so no token. */
-  async function serveIcon(id: string, theme: 'light' | 'dark', res: http.ServerResponse) {
+  async function serveIcon(id: string, res: http.ServerResponse) {
     const app = cfg.apps.find(a => a.id === id);
     if (!app) return res.writeHead(404).end('Not found');
-    const key = `${app.id}-${theme}`;
+    const key = app.id;
     const file = path.join(iconDir, `${key}.png`);
     if (!fs.existsSync(file)) {
       fs.mkdirSync(iconDir, { recursive: true });
-      if (!iconJobs.has(key)) iconJobs.set(key, mac.appIcon(app.bundleId, theme, file).finally(() => iconJobs.delete(key)));
+      if (!iconJobs.has(key)) iconJobs.set(key, mac.appIcon(app.bundleId, file).finally(() => iconJobs.delete(key)));
       if (!(await iconJobs.get(key)) || !fs.existsSync(file)) return res.writeHead(404).end('No icon');
     }
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
@@ -247,7 +247,7 @@ export function createCockpit(opts: {
     const url = new URL(req.url ?? '/', 'http://x');
     if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
     const icon = url.pathname.match(/^\/icons\/([\w-]+)\.png$/);
-    if (icon) return serveIcon(icon[1], url.searchParams.get('theme') === 'dark' ? 'dark' : 'light', res);
+    if (icon) return serveIcon(icon[1], res);
     if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
     if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 

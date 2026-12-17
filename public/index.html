@@ -881,7 +881,6 @@
         : 'px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
 
       renderConsole();
-      if (state.mode === 'apps') renderStage(false); // app icons come in a light and a dark variant
       flashHud(isDark ? 'Obsidian Dark Mode' : 'Studio Light Mode', '#f97316', isDark ? 'nav_night' : 'nav_day');
     }
 
@@ -1264,7 +1263,7 @@
 
     // a live deck shows the Mac's own icon (what the Dock shows); bundled art and letter tiles are for the offline demo
     function appIconHtml(app) {
-      const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png?theme=${state.theme === 'dark' ? 'dark' : 'light'}` : REAL_ICONS[app.id];
+      const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png` : REAL_ICONS[app.id];
       if (!src) return placeholderTile(app.tile ? app : { ...app, tile: [app.glow, '#111114', app.name[0]] });
       // an app missing from the Mac has no icon; leave the key dark rather than a broken image
       return `<img src="${src}" alt="${esc(app.name)}" onerror="this.remove()" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;

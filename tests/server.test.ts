@@ -134,10 +134,10 @@ test('a Claude Code prompt reaches the phone and its Approve goes back as the ho
   } finally { ctrl.abort(); await c.close(); }
 });
 
-test('icons: a configured app gets its icon once per theme, anything else is 404', async () => {
+test('icons: a configured app gets its icon once, anything else is 404', async () => {
   const png = Buffer.from('89504e470d0a1a0a', 'hex');
   const c = await start(async (cmd, args) => {
-    if (cmd.endsWith('mac-helper') && args[0] === 'icon') fs.writeFileSync(args[4], png);
+    if (cmd.endsWith('mac-helper') && args[0] === 'icon') fs.writeFileSync(args[3], png);
     return okRunner(cmd, args);
   });
   const iconCalls = () => c.calls.filter(x => x[0].endsWith('mac-helper') && x[1] === 'icon');
@@ -146,10 +146,8 @@ test('icons: a configured app gets its icon once per theme, anything else is 404
     assert.equal(first.status, 200);
     assert.equal(first.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await first.arrayBuffer()), png);
-    assert.equal((await fetch(`${c.base}/icons/chrome.png?theme=light`)).status, 200);
-    assert.deepEqual(iconCalls().map(x => x.slice(2, 4)), [['com.google.Chrome', 'light']], 'cached after the first extraction');
-    assert.equal((await fetch(`${c.base}/icons/chrome.png?theme=dark`)).status, 200);
-    assert.deepEqual(iconCalls().map(x => x[3]), ['light', 'dark']);
+    assert.equal((await fetch(`${c.base}/icons/chrome.png`)).status, 200);
+    assert.deepEqual(iconCalls().map(x => x[2]), ['com.google.Chrome'], 'cached after the first extraction');
     assert.equal((await fetch(`${c.base}/icons/unknown.png`)).status, 404);
     assert.equal((await fetch(`${c.base}/icons/..%2Fsecret.png`)).status, 404);
   } finally { await c.close(); }
