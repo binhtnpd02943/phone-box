@@ -20,7 +20,8 @@ type Cmd =
   | { type: 'volume'; value: number }
   | { type: 'brightness'; value: number }
   | { type: 'prompt'; id: string; answer: Answer }
-  | { type: 'media'; cmd: 'toggle' | 'next' | 'prev' };
+  | { type: 'media'; cmd: 'toggle' | 'next' | 'prev' }
+  | { type: 'vp'; value: string };
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -72,6 +73,7 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
     return { type: 'prompt', id: c.id, answer: { decision: c.decision, ...(c.always === true ? { always: true } : {}), ...(answers ? { answers } : {}) } };
   }
   if (c.type === 'media' && (c.cmd === 'toggle' || c.cmd === 'next' || c.cmd === 'prev')) return { type: 'media', cmd: c.cmd };
+  if (c.type === 'vp' && typeof c.value === 'string') return { type: 'vp', value: c.value.replace(/[^\w@.,:\- x]/g, '').slice(0, 200) };
   return null;
 }
 
@@ -177,6 +179,9 @@ export function createCockpit(opts: {
         const done = { allow: 'Approved · Claude Code continues', deny: 'Denied', mac: 'Answer it on the Mac' }[cmd.answer.decision];
         return { ok, message: ok ? done : 'Already answered' };
       }
+      case 'vp':
+        console.log(`[vp] ${cmd.value}`);
+        return { ok: true, message: '' };
       case 'media': {
         const ok = !!state.media && await mac.mediaControl(state.media.player, cmd.cmd);
         await pollMedia();
@@ -240,7 +245,7 @@ export function createCockpit(opts: {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
         res.write('retry: 1500\n\n');
         clients.add(res);
-        const vp = (url.searchParams.get('vp') ?? '').replace(/[^\w@.,: x]/g, '').slice(0, 120);
+        const vp = (url.searchParams.get('vp') ?? '').replace(/[^\w@.,:\- x]/g, '').slice(0, 200);
         const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}${vp ? ` [${vp}]` : ''}`;
         console.log(`[link] connected ${who}`);
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });

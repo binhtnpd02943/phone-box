@@ -1881,6 +1881,18 @@
     }
     const withAlpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
 
+    // screen facts for the daemon log, so layout bugs on the real phone can be read from the Mac
+    function viewportFacts() {
+      const probe = getComputedStyle(document.getElementById('safe-probe'));
+      const vv = window.visualViewport;
+      return `${innerWidth}x${innerHeight}@${devicePixelRatio} ${navigator.standalone ? 'app' : 'safari'}`
+        + ` safe:${['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(probe['padding' + k]) || 0).join(',')}`
+        + ` screen:${screen.width}x${screen.height} client:${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`
+        + ` doc:${document.documentElement.scrollWidth} vv:${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}x${vv.scale.toFixed(2)}` : '-'} o:${window.orientation ?? '-'}`;
+    }
+    let vpTimer;
+    addEventListener('resize', () => { clearTimeout(vpTimer); vpTimer = setTimeout(() => TOKEN && api({ type: 'vp', value: viewportFacts() }), 800); });
+
     async function api(cmd) {
       try {
         const r = await fetch('/api/cmd', {
@@ -1958,10 +1970,7 @@
     }
 
     function connect() {
-      const probe = getComputedStyle(document.getElementById('safe-probe'));
-      // screen facts for the daemon log, so layout bugs on the real phone can be read from the Mac
-      const vp = `${innerWidth}x${innerHeight}@${devicePixelRatio} ${navigator.standalone ? 'app' : 'safari'} safe:${['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(probe['padding' + k]) || 0).join(',')} screen:${screen.width}x${screen.height}`;
-      const es = new EventSource('/api/events?t=' + encodeURIComponent(TOKEN) + '&vp=' + encodeURIComponent(vp));
+      const es = new EventSource('/api/events?t=' + encodeURIComponent(TOKEN) + '&vp=' + encodeURIComponent(viewportFacts()));
       let wasDown = false;
       es.addEventListener('state', e => applyMac(JSON.parse(e.data)));
       es.addEventListener('prompts', e => applyPrompts(JSON.parse(e.data)));
@@ -1997,8 +2006,10 @@
     function fitKiosk() {
       const probe = getComputedStyle(document.getElementById('safe-probe'));
       const px = k => parseFloat(probe[k]) || 0;
-      const availW = innerWidth - px('paddingLeft') - px('paddingRight');
-      const availH = innerHeight - px('paddingTop') - px('paddingBottom');
+      // iOS 16 home-screen apps can report a bogus innerWidth/innerHeight (980x865); the root element's client box is the real viewport
+      const root = document.documentElement;
+      const availW = root.clientWidth - px('paddingLeft') - px('paddingRight');
+      const availH = root.clientHeight - px('paddingTop') - px('paddingBottom');
       const s = availH / DESIGN_H;
       const host = document.getElementById('device-host');
       host.style.width = (availW / s) + 'px';
@@ -2019,6 +2030,11 @@
         }, OLED_SHIFT_MS);
         document.documentElement.classList.add('kiosk');
         addEventListener('resize', fitKiosk);
+        addEventListener('orientationchange', fitKiosk);
+        window.visualViewport?.addEventListener('resize', fitKiosk);
+        // a home-screen launch on iOS 16 settles the real size (and safe-area insets) late without a resize event
+        [300, 1000, 2500].forEach(ms => setTimeout(fitKiosk, ms));
+        addEventListener('pageshow', fitKiosk);
         fitKiosk();
       }
       const live = await loadDeck();
