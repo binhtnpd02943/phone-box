@@ -463,11 +463,14 @@
 
     /* ---------- kiosk: real iPhone full-screen (default; ?frame=1 shows the chassis preview) ---------- */
     html.kiosk, html.kiosk body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
+    /* the notch, home-bar and status-bar margins take the screen color, so light mode has no black frame */
+    html.kiosk:has(#device-host.theme-light), html.kiosk:has(#device-host.theme-light) body { background: #eceff4; }
+    html.kiosk:has(.standby-night), html.kiosk:has(.standby-night) body { background: #000; }
     html.kiosk #demo-bar, html.kiosk #spec-footer, html.kiosk #fake-notch, html.kiosk #fake-home,
     html.kiosk #device-host > .absolute { display: none !important; }
     html.kiosk #device-host { position: fixed; top: 0; left: 0; margin: 0; padding: 0 !important; transform-origin: 0 0; }
     html.kiosk .chassis-outer { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
-    html.kiosk #glass-root { border-radius: 0 !important; }
+    html.kiosk #glass-root { border-radius: 0 !important; box-shadow: none !important; }
     html.kiosk #glass-inner { padding-left: 9px !important; }
     #safe-probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
