@@ -1892,7 +1892,7 @@
         + ` safe:${['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(probe['padding' + k]) || 0).join(',')}`
         + ` screen:${screen.width}x${screen.height} client:${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`
         + ` bg:${getComputedStyle(document.body).backgroundColor} host:${Math.round(document.getElementById('device-host').getBoundingClientRect().left)}-${Math.round(document.getElementById('device-host').getBoundingClientRect().right)}`
-        + ` doc:${document.documentElement.scrollWidth} vv:${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}x${vv.scale.toFixed(2)}` : '-'} o:${window.orientation ?? '-'}`;
+        + ` doc:${document.documentElement.scrollWidth} vv:${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}x${vv.scale.toFixed(2)}` : '-'} o:${window.orientation ?? '-'} a:${screen.orientation?.angle ?? '-'}`;
     }
     let vpTimer;
     addEventListener('resize', () => { clearTimeout(vpTimer); vpTimer = setTimeout(() => TOKEN && api({ type: 'vp', value: viewportFacts() }), 800); });
