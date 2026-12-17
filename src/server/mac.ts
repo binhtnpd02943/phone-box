@@ -1,22 +1,11 @@
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
 const ICON_PX = 192;
 const ICON_TIMEOUT_MS = 15_000;
-// NSWorkspace knows every icon format (icns and asset catalogs), which sips alone does not
-const ICON_JXA = `function run(a) {
-  ObjC.import('AppKit');
-  const ws = $.NSWorkspace.sharedWorkspace;
-  const url = ws.URLForApplicationWithBundleIdentifier(a[0]);
-  if (!url || url.isNil()) return 'missing';
-  const img = ws.iconForFile(url.path);
-  img.size = $.NSMakeSize(1024, 1024);
-  const png = $.NSBitmapImageRep.imageRepWithData(img.TIFFRepresentation).representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $());
-  return png.writeToFileAtomically(a[1], true) ? 'ok' : 'write failed';
-}`;
 
 export type ExecResult = { ok: boolean; stdout: string; stderr: string };
 export type Runner = (cmd: string, args: string[], timeoutMs?: number) => Promise<ExecResult>;
@@ -103,7 +92,8 @@ export class MacBridge {
   }
 
   async ensureHelper() {
-    if (existsSync(HELPER)) return true;
+    // rebuilt when the Swift source is newer than the binary (a new helper command was added)
+    if (existsSync(HELPER) && statSync(HELPER).mtimeMs >= statSync(HELPER_SRC).mtimeMs) return true;
     const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SRC, '-o', HELPER], 120_000);
     if (!r.ok) console.error('[mac-helper] compile failed:', r.stderr);
     return r.ok;
@@ -181,15 +171,10 @@ end tell`;
     return (await this.runner('/usr/bin/osascript', ['-e', `tell application "${player}" to ${verb}`])).ok;
   }
 
-  /** Writes the app's Dock icon as a square PNG; false when the app is not installed. */
-  async appIcon(bundleId: string, outFile: string): Promise<boolean> {
-    const full = outFile + '.full.png';
-    const r = await this.runner('/usr/bin/osascript', ['-l', 'JavaScript', '-e', ICON_JXA, bundleId, full], ICON_TIMEOUT_MS);
-    if (!r.ok || r.stdout.trim() !== 'ok') return false;
-    // the macOS icon grid draws the shape in the middle 824 of 1024 px; crop to it so it fills a deck key like the others
-    const c = await this.runner('/usr/bin/sips', ['-c', '824', '824', full, '--resampleWidth', String(ICON_PX), '--out', outFile], ICON_TIMEOUT_MS);
-    rmSync(full, { force: true });
-    return c.ok;
+  /** Writes the app's icon as a square PNG in the deck's theme; false when the app is not installed. */
+  async appIcon(bundleId: string, theme: 'light' | 'dark', outFile: string): Promise<boolean> {
+    if (!(await this.ensureHelper())) return false;
+    return (await this.runner(HELPER, ['icon', bundleId, theme, String(ICON_PX), outFile], ICON_TIMEOUT_MS)).ok;
   }
 
   async launch(app: AppConfig) {
