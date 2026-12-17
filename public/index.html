@@ -694,14 +694,14 @@
           {
             group: 'Gemini Models',
             rows: [
-              { label: 'Weekly limit', reset: 'Resets in 1d 5h', left: 10, gated: false },
-              { label: '5h limit', reset: 'Resets in 3h 24m', left: 99, gated: false }
+              { label: 'Weekly limit', reset: 'Resets in 1d 5h', left: 10, gated: false, resetsAt: new Date(Date.now() + 29 * 36e5).toISOString() },
+              { label: '5h limit', reset: 'Resets in 3h 24m', left: 99, gated: false, resetsAt: new Date(Date.now() + 3.4 * 36e5).toISOString() }
             ]
           },
           {
             group: 'Claude & GPT models',
             rows: [
-              { label: 'Weekly limit', reset: 'Resets in 1d 10h', left: 0, gated: false },
+              { label: 'Weekly limit', reset: 'Resets in 1d 10h', left: 0, gated: false, resetsAt: new Date(Date.now() + 34 * 36e5).toISOString() },
               { label: '5h limit', reset: 'Locked by weekly', left: 100, gated: true }
             ]
           }
@@ -1555,6 +1555,7 @@
       // Antigravity's quota is only readable while it runs; when it is closed Claude takes the whole screen.
       const agOn = state.antigravity.running !== false;
       if (!agOn && !state.claudeInspect) return renderClaudePace(cl, state.claudeAccounts.length, anim);
+      if (agOn && !state.claudeInspect) return renderDualPace(state.antigravity, cl, state.claudeAccounts.length, anim);
       return `
         <div class="flex-1 grid ${agOn ? 'grid-cols-2' : 'grid-cols-1'} gap-2 min-h-0">
           ${agOn ? agCard : ''}

@@ -32,3 +32,11 @@ test('pacePlan: no reset ahead (idle window or missing) is null', () => {
   assert.equal(pacePlan(0, null, SESSION, now), null);
   assert.equal(pacePlan(30, iso(now - H), SESSION, now), null);
 });
+
+test('paceVerdict: a spent limit says Out with the refill time, not a run-out time in the past', () => {
+  const { paceVerdict } = ctx;
+  const p = pacePlan(100, iso(now + 2.5 * H), SESSION, now);
+  const v = paceVerdict(p, 100, false);
+  assert.equal(v.tone, 'hot');
+  assert.match(v.html, /^Out /);
+});
