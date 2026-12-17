@@ -2008,8 +2008,15 @@
       const px = k => parseFloat(probe[k]) || 0;
       // iOS 16 home-screen apps can report a bogus innerWidth/innerHeight (980x865); the root element's client box is the real viewport
       const root = document.documentElement;
-      const availW = root.clientWidth - px('paddingLeft') - px('paddingRight');
-      const availH = root.clientHeight - px('paddingTop') - px('paddingBottom');
+      let vw = root.clientWidth, vh = root.clientHeight;
+      // shortcut: a landscape home-screen launch on iOS 16 keeps a 44px portrait status-bar gap (812x331) until the phone is rotated;
+      // size to the physical screen instead. Drop this if a later iOS reports the full height at launch.
+      if (navigator.standalone && vw > vh) {
+        vw = Math.max(vw, screen.width, screen.height);
+        vh = Math.max(vh, Math.min(screen.width, screen.height));
+      }
+      const availW = vw - px('paddingLeft') - px('paddingRight');
+      const availH = vh - px('paddingTop') - px('paddingBottom');
       const s = availH / DESIGN_H;
       const host = document.getElementById('device-host');
       host.style.width = (availW / s) + 'px';
@@ -2034,6 +2041,7 @@
         window.visualViewport?.addEventListener('resize', fitKiosk);
         // a home-screen launch on iOS 16 settles the real size (and safe-area insets) late without a resize event
         [300, 1000, 2500].forEach(ms => setTimeout(fitKiosk, ms));
+        setTimeout(() => TOKEN && api({ type: 'vp', value: 'settled ' + viewportFacts() }), 3000);
         addEventListener('pageshow', fitKiosk);
         fitKiosk();
       }
