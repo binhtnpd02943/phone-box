@@ -194,3 +194,4 @@
 .pace-row-lock { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
 .pace-row-lock span { font-weight: 500; }
 .pace-empty { margin: auto; font-size: 12.5px; color: var(--ink-3); }
+.pace-group span { float: right; letter-spacing: 0; text-transform: none; font-weight: 500; }
