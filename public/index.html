@@ -1958,7 +1958,10 @@
     }
 
     function connect() {
-      const es = new EventSource('/api/events?t=' + encodeURIComponent(TOKEN));
+      const probe = getComputedStyle(document.getElementById('safe-probe'));
+      // screen facts for the daemon log, so layout bugs on the real phone can be read from the Mac
+      const vp = `${innerWidth}x${innerHeight}@${devicePixelRatio} ${navigator.standalone ? 'app' : 'safari'} safe:${['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(probe['padding' + k]) || 0).join(',')} screen:${screen.width}x${screen.height}`;
+      const es = new EventSource('/api/events?t=' + encodeURIComponent(TOKEN) + '&vp=' + encodeURIComponent(vp));
       let wasDown = false;
       es.addEventListener('state', e => applyMac(JSON.parse(e.data)));
       es.addEventListener('prompts', e => applyPrompts(JSON.parse(e.data)));

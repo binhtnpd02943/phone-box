@@ -240,7 +240,8 @@ export function createCockpit(opts: {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
         res.write('retry: 1500\n\n');
         clients.add(res);
-        const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}`;
+        const vp = (url.searchParams.get('vp') ?? '').replace(/[^\w@.,: x]/g, '').slice(0, 120);
+        const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}${vp ? ` [${vp}]` : ''}`;
         console.log(`[link] connected ${who}`);
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
         send(res, 'state', state);
