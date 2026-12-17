@@ -1895,6 +1895,7 @@
         + ` doc:${document.documentElement.scrollWidth} vv:${vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}x${vv.scale.toFixed(2)}` : '-'} o:${window.orientation ?? '-'} a:${screen.orientation?.angle ?? '-'}`;
     }
     let vpTimer;
+    let pageBuild = null;
     addEventListener('resize', () => { clearTimeout(vpTimer); vpTimer = setTimeout(() => TOKEN && api({ type: 'vp', value: viewportFacts() }), 800); });
 
     async function api(cmd) {
@@ -1976,6 +1977,10 @@
     function connect() {
       const es = new EventSource('/api/events?t=' + encodeURIComponent(TOKEN) + '&vp=' + encodeURIComponent(viewportFacts()));
       let wasDown = false;
+      es.addEventListener('build', e => {
+        if (pageBuild && pageBuild !== e.data) location.reload();
+        pageBuild = e.data;
+      });
       es.addEventListener('state', e => applyMac(JSON.parse(e.data)));
       es.addEventListener('prompts', e => applyPrompts(JSON.parse(e.data)));
       es.addEventListener('quota', e => applyQuota(JSON.parse(e.data)));
@@ -2039,8 +2044,8 @@
       const root = document.documentElement;
       const vw = root.clientWidth, vh = root.clientHeight;
       const { left, right, top } = screenInsets(px);
-      // A landscape home-screen launch on iOS 16 gives the page only 812x331: the bottom 44px strip (home bar included) is
-      // outside the web view until the phone is rotated, so the home-bar margin is already outside and must not be taken twice.
+      // A landscape home-screen launch on iOS 16 gives the web view only 812x331 (checked on the device: nothing paints below,
+      // even unclipped) until the phone is rotated. The home bar sits in that lost strip, so its margin is not taken twice.
       const shortSide = Math.min(screen.width, screen.height);
       const bottom = vh < shortSide - 20 ? 0 : screenInsets(px).bottom;
       const availW = vw - left - right;

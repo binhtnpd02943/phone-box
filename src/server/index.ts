@@ -31,6 +31,8 @@ const MAX_BODY = 8192;
 // hook input carries the whole tool_input (a Write can hold a large file)
 const MAX_HOOK_BODY = 8 * 1024 * 1024;
 const APPROVAL_TIMEOUT_MS = 120_000;
+// changes on every daemon start; a phone that sees a new one reloads, so page edits reach it without touching the phone
+const BUILD = Date.now().toString(36);
 // the usage endpoint is the one behind Claude Code's /usage: poll it gently
 const CLAUDE_POLL_MS = 3 * 60_000;
 const ANTIGRAVITY_POLL_MS = 60_000;
@@ -249,6 +251,7 @@ export function createCockpit(opts: {
         const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}${vp ? ` [${vp}]` : ''}`;
         console.log(`[link] connected ${who}`);
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
+        send(res, 'build', BUILD);
         send(res, 'state', state);
         send(res, 'prompts', approvals.list());
         send(res, 'quota', quota());

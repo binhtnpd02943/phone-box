@@ -4,3 +4,6 @@ node_modules/
 data/
 bin/mac-helper
 .impeccable/hook.cache.json
+ios/PhoneBox/Config.xcconfig
+ios/PhoneBox.xcodeproj/
+ios/build/
