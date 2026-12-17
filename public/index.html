@@ -2012,9 +2012,10 @@
     const CORNER_CLEAR = 14;
     function screenInsets(px) {
       let left = px('paddingLeft'), right = px('paddingRight');
-      const angle = screen.orientation?.angle ?? window.orientation;
-      if (angle === 90) right = Math.min(right, CORNER_CLEAR);
-      else if (angle === 270 || angle === -90) left = Math.min(left, CORNER_CLEAR);
+      // window.orientation is the device turn (90 = notch on the left); screen.orientation.angle counts the other way on iOS
+      // and is not settled at launch, so it is not used. 0 in landscape (iOS 16 launch bug) keeps both sides reserved.
+      if (window.orientation === 90) right = Math.min(right, CORNER_CLEAR);
+      else if (window.orientation === -90) left = Math.min(left, CORNER_CLEAR);
       return { left, right, top: px('paddingTop'), bottom: Math.min(px('paddingBottom'), CORNER_CLEAR) };
     }
 
