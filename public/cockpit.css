@@ -3,9 +3,9 @@
 /* ---------- Bento ---------- */
 .bento { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; }
 .is-collapsed .bento { grid-template-columns: minmax(0, 1fr) 180px; }
-.bento-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.bento .key-stage { --key-dim: 74px; --key-gap-x: 10px; }
-.is-collapsed .bento .key-stage { --key-dim: 88px; --key-gap-x: 14px; }
+.bento-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; container-type: size; }
+/* keys fill whatever the column leaves (notch/home-bar insets vary): 4 across, 2 rows above the 72px tiles, pager dots and gaps */
+.bento .key-stage, .is-collapsed .bento .key-stage { --key-gap-x: 10px; --key-dim: min(88px, calc((100cqw - 3 * var(--key-gap-x) - 6px) / 4), calc((100cqh - 72px - 6px - 11px - 9px) / 2)); }
 .bento-mini { flex: none; height: 72px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bento-tile { position: relative; overflow: hidden; min-width: 0; border-radius: 16px; background: var(--bento-tile); border: 1px solid var(--card-border); }
 .theme-dark { --bento-tile: #2a2a2d; }
