@@ -115,3 +115,63 @@
 @media (prefers-reduced-motion: reduce) {
   .np-eq i, .ap-core img, .ap-halo { animation: none; }
 }
+
+/* AI Quota, Claude solo: pace instrument (public/pace.js) */
+.pace { --pace-calm: #16a34a; --pace-warm: #d97706; --pace-hot: #dc2626; --pace-claude: #d97757;
+  flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+.theme-dark .pace { --pace-calm: #4ade80; --pace-warm: #fbbf24; --pace-hot: #f87171; }
+.pace-sess { padding: 10px 16px 11px; display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; }
+.pace-who { grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--divider); min-width: 0; }
+.pace-who img { width: 22px; height: 22px; border-radius: 6px; flex: none; }
+.pace-who b { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.pace-who > span { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pace-end { margin-left: auto; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.pace-chip { font: 600 11.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink-2); border: 1px solid var(--card-border); border-radius: 8px; padding: 3px 8px; background: transparent; cursor: pointer; }
+.pace-live { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.pace-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--pace-calm); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pace-calm) 18%, transparent); }
+.pace-live.err { color: var(--pace-warm); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.pace-live.err::before { background: var(--pace-warm); box-shadow: none; }
+.pace-readout { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.pace-big { font-size: 68px; margin-top: 4px; letter-spacing: -.04em; }
+.pace-sub { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+.pace-inst { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
+.pace-track { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 8px; }
+.pace-k { font-size: 11px; letter-spacing: 1.2px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; }
+.pace-rel { position: relative; min-width: 0; }
+.pace-ticks { display: flex; gap: 2.5px; height: 17px; }
+.pace-ticks i { flex: 1; border-radius: 1.5px; background: var(--track-bg); transform-origin: bottom; }
+.pace-ticks.time i.on { background: var(--ink-1); opacity: .8; }
+.pace-ticks.used i.on { background: var(--pace-claude); }
+.pace-ticks.used.warm i.on { background: var(--pace-warm); }
+.pace-ticks.used.hot i.on { background: var(--pace-hot); }
+.pace-ticks.used i.proj { background: color-mix(in srgb, var(--pace-claude) 26%, var(--track-bg)); }
+.pace-ticks.used.warm i.proj, .pace-ticks.used.hot i.proj { background: color-mix(in srgb, var(--pace-hot) 22%, var(--track-bg)); }
+.pace-needle { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--ink-1); }
+.pace-scale { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; }
+.pace-scale div { position: relative; height: 13px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pace-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pace-scale span:first-child { transform: none; }
+.pace-scale span:last-child { transform: translateX(-100%); }
+.pace-scale .now { color: var(--ink-1); font-weight: 650; }
+.pace-verdict { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 3px; min-width: 0; }
+.pace-say { font-size: 13px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.pace-say::before { content: ""; width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--tone); }
+.pace-say em { font-style: normal; font-weight: 400; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+.pace-cd { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.pace-cd b { font: 550 15px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink-1); font-variant-numeric: tabular-nums; margin-left: 5px; }
+.pace-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 0; }
+.pace-wk { padding: 10px 14px 9px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px; }
+.pace-cap { grid-column: 1 / 3; display: flex; justify-content: space-between; }
+.pace-cap span { letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--ink-3); }
+.pace-wk-num { font-size: 44px; align-self: end; letter-spacing: -.04em; }
+.pace-wk .pace-inst { gap: 4px; }
+.pace-wk .pace-track { grid-template-columns: minmax(0, 1fr); }
+.pace-wk .pace-ticks { height: 14px; gap: 2px; }
+.pace-wk .pace-needle { top: -3px; bottom: -3px; }
+.pace-wk .pace-say { grid-column: 1 / 3; font-size: 12px; margin-top: 6px; }
+.pace-wk .pace-say::before { width: 7px; height: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pace-ticks i.on { animation: paceIn .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--n) * 14ms + 120ms); }
+  .pace-ticks.time i.on { animation-delay: calc(var(--n) * 6ms); }
+  @keyframes paceIn { from { transform: scaleY(.15); opacity: 0; } }
+}

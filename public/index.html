@@ -11,6 +11,7 @@
   <script src="/vendor/tailwind.js"></script>
   <link rel="stylesheet" href="/cockpit.css" />
   <script src="/bento.js"></script>
+  <script src="/pace.js"></script>
   <script src="/claude.js"></script>
   <style>
     .tabular { font-variant-numeric: tabular-nums; }
@@ -714,7 +715,8 @@
           org: 'Techzen',
           plan: 'Claude Team',
           sessionUsed: 8,
-          sessionReset: 'Resets at 9:59 AM',
+          sessionReset: 'Resets at 9:59 AM', sessionAt: new Date(Date.now() + 166 * 60e3).toISOString(),
+          weeklyAt: new Date(Date.now() + 2.86 * 864e5).toISOString(), fableAt: new Date(Date.now() + 2.86 * 864e5).toISOString(),
           weeklyUsed: 23,
           weeklyReset: 'Sat, Dec 19 · 5:59 PM',
           fableUsed: 0,
@@ -726,7 +728,8 @@
           org: 'Personal',
           plan: 'Claude Pro',
           sessionUsed: 64,
-          sessionReset: 'Resets at 11:30 AM',
+          sessionReset: 'Resets at 11:30 AM', sessionAt: new Date(Date.now() + 166 * 60e3).toISOString(),
+          weeklyAt: new Date(Date.now() + 3.5 * 864e5).toISOString(), fableAt: new Date(Date.now() + 3.5 * 864e5).toISOString(),
           weeklyUsed: 72,
           weeklyReset: 'Mon, Dec 21 · 9:00 AM',
           fableUsed: 15,
@@ -772,6 +775,7 @@
       const sEl = document.getElementById('clock-s');
       if (hmEl) hmEl.textContent = `${c.hh}:${c.mm}`;
       if (sEl) sEl.textContent = `:${c.ss}`;
+      tickPace();
 
       const fh = document.getElementById('flip-hh');
       const fm = document.getElementById('flip-mm');
@@ -1550,6 +1554,7 @@
 
       // Antigravity's quota is only readable while it runs; when it is closed Claude takes the whole screen.
       const agOn = state.antigravity.running !== false;
+      if (!agOn && !state.claudeInspect) return renderClaudePace(cl, state.claudeAccounts.length, anim);
       return `
         <div class="flex-1 grid ${agOn ? 'grid-cols-2' : 'grid-cols-1'} gap-2 min-h-0">
           ${agOn ? agCard : ''}
@@ -1857,9 +1862,9 @@
       const c = q.claude;
       state.claudeAccounts = [{
         signIn: 'Claude AI', email: c.email || '—', org: c.org || '—', plan: c.plan, error: c.error,
-        sessionUsed: c.session?.used ?? 0, sessionReset: fmtResetAt(c.session?.resetsAt, false),
-        weeklyUsed: c.weekly?.used ?? 0, weeklyReset: fmtResetAt(c.weekly?.resetsAt, true),
-        scopedLabel: c.scoped?.label ?? null, fableUsed: c.scoped?.used ?? 0, fableReset: fmtResetAt(c.scoped?.resetsAt, true),
+        sessionUsed: c.session?.used ?? 0, sessionReset: fmtResetAt(c.session?.resetsAt, false), sessionAt: c.session?.resetsAt,
+        weeklyUsed: c.weekly?.used ?? 0, weeklyReset: fmtResetAt(c.weekly?.resetsAt, true), weeklyAt: c.weekly?.resetsAt,
+        scopedLabel: c.scoped?.label ?? null, fableUsed: c.scoped?.used ?? 0, fableReset: fmtResetAt(c.scoped?.resetsAt, true), fableAt: c.scoped?.resetsAt,
       }];
       state.activeClaudeIdx = 0;
       const a = q.antigravity;

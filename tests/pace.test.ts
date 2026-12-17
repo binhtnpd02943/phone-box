@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// public/pace.js is a plain browser script; run it in a sandbox and pick up its functions.
+const ctx: Record<string, any> = {};
+vm.runInNewContext(fs.readFileSync('public/pace.js', 'utf8'), ctx);
+const { pacePlan } = ctx; // top-level consts stay private to the script
+const H = 3600e3, SESSION = 5 * H, now = Date.parse('2026-12-17T14:00:00Z');
+const iso = (t: number) => new Date(t).toISOString();
+
+test('pacePlan: light use halfway through a session window projects well under the limit', () => {
+  const p = pacePlan(10, iso(now + 2.5 * H), SESSION, now);
+  assert.equal(p.elapsed, 0.5);
+  assert.equal(p.projected, 20);
+  assert.equal(p.tone, 'calm');
+});
+
+test('pacePlan: heavy use gives the clock time it runs out, before the reset', () => {
+  const p = pacePlan(80, iso(now + 2.5 * H), SESSION, now);
+  assert.equal(p.tone, 'hot');
+  assert.equal(p.runsOutAt, now - 2.5 * H + 2.5 * H * 100 / 80);
+  assert.ok(p.runsOutAt < p.end);
+});
+
+test('pacePlan: close to the limit but lasting to the reset is warm', () => {
+  assert.equal(pacePlan(45, iso(now + 2.5 * H), SESSION, now).tone, 'warm');
+});
+
+test('pacePlan: no reset ahead (idle window or missing) is null', () => {
+  assert.equal(pacePlan(0, null, SESSION, now), null);
+  assert.equal(pacePlan(30, iso(now - H), SESSION, now), null);
+});
