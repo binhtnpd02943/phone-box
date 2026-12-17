@@ -471,7 +471,7 @@
     html.kiosk #device-host { position: fixed; top: 0; left: 0; margin: 0; padding: 0 !important; transform-origin: 0 0; }
     html.kiosk .chassis-outer { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
     html.kiosk #glass-root { border-radius: 0 !important; box-shadow: none !important; }
-    html.kiosk #glass-inner { padding-left: 9px !important; }
+    html.kiosk #glass-inner { padding: 4px 4px 4px 9px !important; }
     #safe-probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
@@ -2009,14 +2009,27 @@
     const DESIGN_H = 316;
     // iOS reserves 44px on both long sides and 21px for the home bar, but only one side has the notch.
     // Keep the notch side as given; elsewhere leave just enough to clear the rounded display corners.
-    const CORNER_CLEAR = 14;
+    const SIDE_CLEAR = 8;     // clears the 39pt rounded display corners
+    const HOME_BAR_CLEAR = 6; // the home indicator floats over content; only keep it off the cards' edge
+    const NOTCH_KEY = 'pb-notch-side';
+    // window.orientation is the device turn (90 = notch on the left); screen.orientation.angle counts the other way on iOS.
+    // A landscape launch on iOS 16 reports 0, so the last side seen is remembered (left when never seen).
+    function notchSide() {
+      const side = window.orientation === 90 ? 'left' : window.orientation === -90 ? 'right' : null;
+      try {
+        if (side) localStorage.setItem(NOTCH_KEY, side);
+        return side || localStorage.getItem(NOTCH_KEY) || 'left';
+      } catch {
+        return side || 'left';
+      }
+    }
     function screenInsets(px) {
       let left = px('paddingLeft'), right = px('paddingRight');
-      // window.orientation is the device turn (90 = notch on the left); screen.orientation.angle counts the other way on iOS
-      // and is not settled at launch, so it is not used. 0 in landscape (iOS 16 launch bug) keeps both sides reserved.
-      if (window.orientation === 90) right = Math.min(right, CORNER_CLEAR);
-      else if (window.orientation === -90) left = Math.min(left, CORNER_CLEAR);
-      return { left, right, top: px('paddingTop'), bottom: Math.min(px('paddingBottom'), CORNER_CLEAR) };
+      if (left || right) {
+        if (notchSide() === 'left') right = Math.min(right, SIDE_CLEAR);
+        else left = Math.min(left, SIDE_CLEAR);
+      }
+      return { left, right, top: px('paddingTop'), bottom: Math.min(px('paddingBottom'), HOME_BAR_CLEAR) };
     }
 
     function fitKiosk() {
