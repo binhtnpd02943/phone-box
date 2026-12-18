@@ -41,15 +41,16 @@ function paceRails(used, p, n, labelled) {
 }
 
 function paceVerdict(p, used, short) {
-  if (!p) return { tone: 'calm', html: `Idle <em>· ${short ? 'not started' : 'starts on the next prompt'}</em>` };
-  if (used >= 100) return { tone: 'hot', html: `Out <em>· refills ${short ? paceDay(p.end) : paceTime(p.end)}</em>` };
+  const at = t => short ? paceDay(t) : paceTime(t);
+  if (!p) return { tone: 'calm', html: `Not started${short ? '' : ' <em>· begins on your next prompt</em>'}` };
+  if (used >= 100) return { tone: 'hot', html: `Out <em>· back ${at(p.end)}</em>` };
   if (p.tone === 'hot') {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
-    return { tone: 'hot', html: `Runs out ~${short ? paceDay(p.runsOutAt) : paceTime(p.runsOutAt)} <em>${short ? '' : `· ${Math.floor(m / 60)}h ${m % 60}m before refill`}</em>` };
+    return { tone: 'hot', html: `Runs out ${at(p.runsOutAt)}${short ? '' : ` <em>· ${Math.floor(m / 60)}h ${m % 60}m early</em>`}` };
   }
-  if (used === 0) return { tone: 'calm', html: `Untouched <em>· until ${paceDay(p.end)}</em>` };
-  if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· lands near ${Math.round(p.projected)}%</em>` };
-  return { tone: 'calm', html: `${short ? 'On pace' : 'Plenty of room'} <em>· ~${Math.round(p.projected)}% by ${short ? paceDay(p.end) : paceTime(p.end)}</em>` };
+  if (used === 0) return { tone: 'calm', html: `Unused <em>· resets ${at(p.end)}</em>` };
+  if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· ~${Math.round(p.projected)}% at reset</em>` };
+  return { tone: 'calm', html: `${short ? 'On pace' : 'Plenty of room'} <em>· ~${Math.round(p.projected)}% at reset</em>` };
 }
 
 function paceWeek(used, resetsAt, name, now, anim, delay) {
