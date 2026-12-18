@@ -198,29 +198,27 @@
 .pace-row-lbl span { font-weight: 500; color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
 /* ---- iPhone battery under the rail clock (battery.js) ---- */
-.batt { --batt-fill: var(--ink-1); --batt-shell: color-mix(in srgb, var(--ink-3) 70%, transparent);
-  display: inline-flex; align-items: center; gap: 3px; color: var(--ink-1); cursor: pointer; background: none; border: 0;
+/* A solid capsule in iOS system colours: the fill shows the level over a deeper shade of the same hue, so the white
+   number and bolt read the same over both parts instead of splitting into two colours. */
+.batt { --batt-fill: #3a3a3c; --batt-rest: #8e8e93;
+  display: inline-flex; align-items: center; cursor: pointer; background: none; border: 0;
   /* a 32px tall hit area without moving the layout vertically; symmetric sides keep it centred under the clock */
   padding: 11px 6px; margin: -11px 0; -webkit-tap-highlight-color: transparent; }
+.theme-dark .batt { --batt-fill: #8e8e93; --batt-rest: #48484a; }
 .batt:focus-visible { outline: 2px solid var(--ink-3); outline-offset: -8px; border-radius: 8px; }
-.batt.is-charging { --batt-fill: #10b981; color: #10b981; }
-.batt.is-warn { --batt-fill: #f59e0b; }
-.batt.is-low { --batt-fill: #ef4444; color: #ef4444; }
-/* iOS 16 style: the number sits inside the cell; a white copy clipped to the fill keeps it legible over the colour */
-.batt-cell { position: relative; width: 22px; height: 10.5px; flex: none; border-radius: 3px; overflow: visible;
-  margin-right: 2px; /* room for the nub, so cell + nub is what gets centred */
-  background: color-mix(in srgb, var(--ink-3) 28%, transparent); }
-.batt-cell::after { content: ''; position: absolute; right: -2px; top: 3.25px; width: 1.25px; height: 4px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
-.batt-cell i { position: absolute; inset: 0 auto 0 0; width: var(--lvl); border-radius: 3px 0 0 3px; background: var(--batt-fill); overflow: hidden; }
-.batt-cell b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5px; color: var(--ink-1);
-  font: 700 7.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
-.batt-cell b.on { color: var(--batt-on, #fff); clip-path: inset(0 calc(100% - var(--lvl)) 0 0); }
-.batt.is-ok { --batt-on: var(--bento-tile, #fff); }
-.batt-bolt { width: 4px; height: 6px; fill: currentColor; flex: none; }
-.batt-cell.is-3 b { font-size: 6.75px; letter-spacing: -.4px; }
-.batt-line { padding: 11px 0 11px 6px; }
-.batt-line .batt-cell { width: 24px; height: 11.5px; }
-.batt-line .batt-cell b { font-size: 8px; }
+.batt.is-charging { --batt-fill: #34c759; --batt-rest: #1e7b34; }
+.theme-dark .batt.is-charging { --batt-fill: #30d158; --batt-rest: #1a6e31; }
+.batt.is-warn { --batt-fill: #ff9f0a; --batt-rest: #a86400; }
+.batt.is-low { --batt-fill: #ff3b30; --batt-rest: #9e1c15; }
+.batt-cell { position: relative; width: 25px; height: 12px; flex: none; border-radius: 3.5px; background: var(--batt-rest);
+  margin-right: 2px; /* room for the nub, so cell + nub is what gets centred */ }
+.batt-cell::after { content: ''; position: absolute; right: -2px; top: 4px; width: 1.5px; height: 4px; border-radius: 0 1px 1px 0; background: var(--batt-rest); }
+.batt-cell i { position: absolute; inset: 0 auto 0 0; width: var(--lvl); border-radius: 3.5px 0 0 3.5px; background: var(--batt-fill); overflow: hidden; }
+.batt-cell b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1px; color: #fff;
+  font: 800 8.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.25px; font-variant-numeric: tabular-nums;
+  text-shadow: 0 .5px 1px rgba(0, 0, 0, .28); }
+.batt-bolt { width: 4.5px; height: 7px; fill: currentColor; flex: none; filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .25)); }
+.batt-cell.is-3 b { font-size: 7.5px; letter-spacing: -.4px; }
 /* charging: one slow light sweep across the fill, stopped once full */
 @media (prefers-reduced-motion: no-preference) {
   .batt.is-charging:not(.is-still) .batt-cell i::after { content: ''; position: absolute; inset: 0; width: 70%;
@@ -236,8 +234,10 @@
 .batt-peek-ticks { display: flex; gap: 2px; height: 11px; margin-bottom: 8px; }
 .batt-peek-ticks i { flex: 1; border-radius: 1.5px; background: var(--track-bg); }
 .batt-peek-ticks i.on { background: var(--ink-1); opacity: .85; }
-.batt-peek-ticks.is-charging i.on { background: #10b981; opacity: 1; }
+.batt-peek-ticks.is-charging i.on { background: #34c759; opacity: 1; }
 .batt-peek-ticks.is-warn i.on { background: #f59e0b; opacity: 1; }
 .batt-peek-ticks.is-low i.on { background: #ef4444; opacity: 1; }
 .batt-peek-say { font-size: 12.5px; font-weight: 600; color: var(--ink-1); }
 @media (prefers-reduced-motion: reduce) { .batt-peek { transform: none; transition: opacity .15s linear; } }
+/* expanded rail: the battery sits on the clock's baseline like the seconds, its nub flush with the menu's count column */
+.batt-line { padding: 11px 0 11px 4px; transform: translateY(3.5px); }
