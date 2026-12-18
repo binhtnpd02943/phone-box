@@ -1,11 +1,13 @@
 // AI Quota, Claude solo: each window shows time elapsed above budget used on one scale, plus a verdict.
-// Plain script loaded before the main one; it reads `esc` from the page at call time.
+import { state, macTz } from '../core/state.js';
+import { esc } from '../core/dom.js';
+import { REAL_ICONS } from '../assets/icons.js';
 
 const PACE_H = 3600e3, PACE_D = 24 * PACE_H;
 const PACE_WINDOWS = { session: 5 * PACE_H, week: 7 * PACE_D };
 
 /** Straight-line pace from the start of the window to now, projected to the reset. Null when the window is idle. */
-function pacePlan(used, resetsAt, len, now) {
+export function pacePlan(used, resetsAt, len, now) {
   const end = Date.parse(resetsAt);
   if (!(end > now)) return null; // no reset ahead: the window starts on the next prompt
   const start = end - len, elapsed = Math.min(1, Math.max(0.02, (now - start) / len));
@@ -15,13 +17,13 @@ function pacePlan(used, resetsAt, len, now) {
   return { start, end, elapsed, projected, runsOutAt, tone };
 }
 
-// times follow the Mac's zone (MAC_TZ from /api/config), not the phone's clock setting
-const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: globalThis.MAC_TZ });
+// times follow the Mac's zone (macTz from /api/config), not the phone's clock setting
+const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: macTz.value });
 // "Sat 19/12 18:00": a weekly reset needs its date, not just a weekday
-const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: globalThis.MAC_TZ }).replace(',', '');
+const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: macTz.value }).replace(',', '');
 const paceDate = t => paceDay(t) + ' ' + paceTime(t);
 /** "in 1d 8h", "in 3h 58m", "in 12m" */
-function paceIn(ms) {
+export function paceIn(ms) {
   const m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
   return d ? `in ${d}d ${h}h` : h ? `in ${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `in ${m % 60}m`;
 }
@@ -48,7 +50,7 @@ function paceRails(used, p, n, labelled) {
     <div class="pace-track">${lbl('Used')}<div class="pace-rel">${paceTicks(n, used / 100, p ? Math.min(1, p.projected / 100) : 0, 'used ' + tone)}${needle}</div></div>`;
 }
 
-function paceVerdict(p, used, short) {
+export function paceVerdict(p, used, short) {
   if (!p) return { tone: 'calm', html: `Not started${short ? '' : ' <em>· begins on your next prompt</em>'}` };
   const weekly = p.end - p.start > PACE_D, when = t => weekly ? paceDate(t) : paceTime(t);
   if (used >= 100) return { tone: 'hot', html: `Out <em>· back ${when(p.end)}</em>` };
@@ -77,7 +79,7 @@ function paceWeek(used, resetsAt, name, now, anim, delay) {
 }
 
 /** The whole Claude stage when Antigravity is closed. `cl` is a state.claudeAccounts entry. */
-function renderClaudePace(cl, accounts, anim) {
+export function renderClaudePace(cl, accounts, anim) {
   const now = Date.now();
   const p = pacePlan(cl.sessionUsed, cl.sessionAt, PACE_WINDOWS.session, now), v = paceVerdict(p, cl.sessionUsed, false);
   const scale = p ? `
@@ -158,10 +160,10 @@ function paceFitWho() {
   }
 }
 
-function paceFit() { paceFitScale(); paceFitVerdicts(); paceFitWho(); }
+export function paceFit() { paceFitScale(); paceFitVerdicts(); paceFitWho(); }
 
 /** Called every second by the page clock. */
-function tickPace() {
+export function tickPace() {
   const el = document.getElementById('pace-cd');
   if (el) el.textContent = paceCountdown(Number(el.dataset.end) - Date.now());
   paceFit();
@@ -190,7 +192,7 @@ function paceCol(head, body, anim, delay) {
 }
 
 /** The AI Quota stage while Antigravity runs: Antigravity left, Claude right. */
-function renderDualPace(ag, cl, accounts, anim) {
+export function renderDualPace(ag, cl, accounts, anim) {
   const now = Date.now();
   const agBody = ag.buckets.length
     ? ag.buckets.map(b => `<div class="pace-group">${esc(b.group)}</div>` + b.rows.map(r =>

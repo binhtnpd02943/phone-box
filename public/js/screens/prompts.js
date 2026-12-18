@@ -1,5 +1,10 @@
 // Claude Code prompt screens in the CLI's own look: permission (Bash / edit / other tools) and AskUserQuestion.
-// Plain script loaded before the main one; it reads the page globals (state, api, esc, flashHud…) at call time.
+import { state } from '../core/state.js';
+import { esc } from '../core/dom.js';
+import { TOKEN, api } from '../core/api.js';
+import { REAL_ICONS } from '../assets/icons.js';
+// shortcut: these still live in main.js (a cycle, safe because they are only read at call time); Task 6 moves them out
+import { mmss, renderStage, renderConsole, flashHud } from '../main.js';
 
 const RISK_LABEL = { danger: '▲ destructive', network: '● network', write: '● writes files', read: '● read-only', exec: '● runs code' };
 const DEMO_CARD = {
@@ -9,7 +14,7 @@ const DEMO_CARD = {
 const claudeUI = { deadline: new Map(), total: new Map(), q: { id: null, tab: 0, picks: {} } };
 
 /** Remembers each card's deadline on this phone's clock (the Mac sends msLeft, not a timestamp). */
-function trackDeadlines(list) {
+export function trackDeadlines(list) {
   const now = Date.now();
   list.forEach(c => {
     if (!claudeUI.deadline.has(c.id)) {
@@ -134,13 +139,13 @@ function questionPane(c) {
 
 function currentCard() { return state.prompts[0] || DEMO_CARD; }
 
-function qTab(i) {
+export function qTab(i) {
   const c = currentCard();
   questionState(c).tab = Math.max(0, Math.min(c.questions.length, i));
   renderStage(false);
 }
 
-function qPick(i) {
+export function qPick(i) {
   const c = currentCard();
   const qs = questionState(c);
   const q = c.questions[qs.tab];
@@ -152,7 +157,7 @@ function qPick(i) {
   renderStage(false);
 }
 
-function qSubmit() {
+export function qSubmit() {
   const c = currentCard();
   const qs = questionState(c);
   const answers = Object.fromEntries(c.questions.filter(q => answerText(q, qs.picks)).map(q => [q.question, answerText(q, qs.picks)]));
@@ -161,7 +166,7 @@ function qSubmit() {
 
 /* ---------- shared ---------- */
 
-function renderPromptView() {
+export function renderPromptView() {
   const list = state.prompts.length ? state.prompts : [DEMO_CARD];
   const c = list[0];
   const tone = c.kind === 'question' ? 'ask' : c.risk === 'danger' ? 'danger' : '';
@@ -178,7 +183,7 @@ function sendPromptAnswer(c, answer) {
     flashHud(r.message, !r.ok ? '#f59e0b' : answer.decision === 'deny' ? '#ef4444' : '#10b981', 'claude'));
 }
 
-function answerPrompt(decision, always = false) {
+export function answerPrompt(decision, always = false) {
   sendPromptAnswer(currentCard(), { decision, ...(always ? { always: true } : {}) });
 }
 

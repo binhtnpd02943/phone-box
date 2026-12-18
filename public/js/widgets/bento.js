@@ -1,15 +1,19 @@
 // Bento Mac Apps screen: CPU dial, network latency history and the Now Playing / volume tile.
-// Plain script loaded before the main one; it reads the page globals (state, THERMAL, currentTrack…) at call time.
+import { state } from '../core/state.js';
+import { esc } from '../core/dom.js';
+import { TOKEN } from '../core/api.js';
+// shortcut: these still live in main.js (a cycle, safe because they are only read at call time); Task 6 moves them out
+import { THERMAL, ipShort, outShort, currentTrack, scrubbing } from '../main.js';
 
 const HIST_LEN = 30;
 const bentoHist = { ms: [], cpu: [] };
-function pushHist(key, v) {
+export function pushHist(key, v) {
   if (typeof v !== 'number') return;
   bentoHist[key] = [...bentoHist[key], v].slice(-HIST_LEN);
 }
 
 // Car-cluster dial: graduated ticks, gradient value arc, white knob at the tip.
-function bentoDial(pct, size) {
+export function bentoDial(pct, size) {
   const cx = 50, r = 36, span = 270, start = 135, n = 36, C = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(1, pct));
   const pt = (deg, rad) => [cx + rad * Math.cos(deg * Math.PI / 180), cx + rad * Math.sin(deg * Math.PI / 180)];
@@ -41,7 +45,7 @@ function bentoNetBars() {
   return `<div class="b-hist">${pad}${bars}<span class="b-avg" style="bottom:${y(avg)}%"></span></div>`;
 }
 
-function renderBentoMini() {
+export function renderBentoMini() {
   const therm = THERMAL[state.thermal] || THERMAL[0];
   const peak = bentoHist.cpu.length ? Math.max(...bentoHist.cpu) : state.cpuLoad;
   const ms = state.ms;
@@ -81,7 +85,7 @@ const NP_ICONS = {
   sun: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
 };
 
-function renderBentoNp() {
+export function renderBentoNp() {
   const t = currentTrack();
   const playing = TOKEN ? !!state.media?.playing : state.vinylPlaying;
   // the art URL comes from Spotify / Music on the Mac and lands in a style attribute
@@ -107,7 +111,7 @@ function renderBentoNp() {
 }
 
 /** Repaints one ramp while the finger drags it, without rebuilding the tile. */
-function paintLevel(kind) {
+export function paintLevel(kind) {
   const pct = kind === 'vol' ? state.macVol : state.macBri;
   const ramp = document.getElementById('ramp-' + kind);
   if (!ramp) return;
@@ -119,7 +123,7 @@ function paintLevel(kind) {
 }
 
 /** Called from applyMac with the changed fields. */
-function refreshBento(s) {
+export function refreshBento(s) {
   const mini = document.getElementById('bento-mini');
   if (mini && ('cpu' in s || 'ms' in s || 'thermal' in s || 'ip' in s)) mini.innerHTML = renderBentoMini();
   const np = document.getElementById('bento-np');

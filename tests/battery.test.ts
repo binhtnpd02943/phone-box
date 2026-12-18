@@ -1,12 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-
-// public/battery.js is a plain browser script; run it in a sandbox and pick up its functions.
-const ctx: Record<string, any> = {};
-vm.runInNewContext(fs.readFileSync('public/battery.js', 'utf8'), ctx);
-const { batteryTone, batteryAlerts, batteryEstimate, batteryEstimateText } = ctx;
+import { batteryTone, batteryAlerts, batteryEstimate, batteryEstimateText, pbBattery } from '../public/js/widgets/battery.js';
+import { state } from '../public/js/core/state.js';
 const M = 6e4, ARMED = () => ({ 20: true, 10: true });
 const b = (level: number, state: string) => ({ level, state });
 
@@ -81,14 +76,12 @@ test('batteryAlerts: a page opened while already low does not toast again (the g
 
 test('pbBattery: the daemon replaying its last report on reconnect adds no sample and no toast', () => {
   const toasts: string[] = [];
-  const page: Record<string, any> = { state: { battery: null, batterySamples: [], batteryArmed: ARMED() },
-    flashHud: (m: string) => toasts.push(m), renderConsole: () => {} };
-  vm.runInNewContext(fs.readFileSync('public/battery.js', 'utf8'), page);
-  page.pbBattery({ level: 80, state: 'charging', at: 1000 });
-  page.pbBattery({ level: 80, state: 'unplugged', at: 2000 });
-  page.pbBattery({ level: 80, state: 'unplugged', at: 2000 }); // replay
+  const ui = { flashHud: (m: string) => toasts.push(m), renderConsole: () => {} };
+  pbBattery({ level: 80, state: 'charging', at: 1000 }, ui);
+  pbBattery({ level: 80, state: 'unplugged', at: 2000 }, ui);
+  pbBattery({ level: 80, state: 'unplugged', at: 2000 }, ui); // replay
   assert.deepEqual(toasts, ['iPhone đã rút sạc · 80%']);
-  assert.equal(page.state.batterySamples.length, 1);
-  page.pbBattery({ level: 100, state: 'charging', at: 3000 });
-  assert.equal(page.state.battery.state, 'full');
+  assert.equal(state.batterySamples.length, 1);
+  pbBattery({ level: 100, state: 'charging', at: 3000 }, ui);
+  assert.equal(state.battery.state, 'full');
 });
