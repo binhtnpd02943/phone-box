@@ -1,10 +1,9 @@
 // AI Quota, Claude solo: each window shows time elapsed above budget used on one scale, plus a verdict.
-import { state, macTz } from '../core/state.js';
+import { state } from '../core/state.js';
+import { PACE_D, PACE_WINDOWS } from '../core/constants.js';
+import { paceTime, paceDay, paceDate, paceIn, paceCountdown } from '../core/time.js';
 import { esc } from '../core/dom.js';
 import { REAL_ICONS } from '../assets/icons.js';
-
-const PACE_H = 3600e3, PACE_D = 24 * PACE_H;
-const PACE_WINDOWS = { session: 5 * PACE_H, week: 7 * PACE_D };
 
 /** Straight-line pace from the start of the window to now, projected to the reset. Null when the window is idle. */
 export function pacePlan(used, resetsAt, len, now) {
@@ -15,21 +14,6 @@ export function pacePlan(used, resetsAt, len, now) {
   const runsOutAt = used > 0 ? start + (now - start) * 100 / used : Infinity;
   const tone = projected <= 85 ? 'calm' : runsOutAt >= end ? 'warm' : 'hot';
   return { start, end, elapsed, projected, runsOutAt, tone };
-}
-
-// times follow the Mac's zone (macTz from /api/config), not the phone's clock setting
-const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: macTz.value });
-// "Sat 19/12 18:00": a weekly reset needs its date, not just a weekday
-const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: macTz.value }).replace(',', '');
-const paceDate = t => paceDay(t) + ' ' + paceTime(t);
-/** "in 1d 8h", "in 3h 58m", "in 12m" */
-export function paceIn(ms) {
-  const m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
-  return d ? `in ${d}d ${h}h` : h ? `in ${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `in ${m % 60}m`;
-}
-function paceCountdown(ms) {
-  const s = Math.max(0, Math.floor(ms / 1e3));
-  return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 function paceTicks(n, onFrac, projFrac, cls) {
@@ -169,7 +153,7 @@ export function tickPace() {
   paceFit();
 }
 
-// ---- Both apps live: two columns of compact rows, the same time-vs-used rails ----
+// Both apps live: two columns of compact rows, the same time-vs-used rails.
 
 const paceWindowOf = label => /week/i.test(label) ? PACE_WINDOWS.week : PACE_WINDOWS.session;
 

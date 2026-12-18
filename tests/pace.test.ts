@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pacePlan, paceVerdict, paceIn } from '../public/js/widgets/pace.js';
+import { pacePlan, paceVerdict } from '../public/js/widgets/pace.js';
+import { paceIn } from '../public/js/core/time.js';
 const H = 3600e3, SESSION = 5 * H, now = Date.parse('2026-12-17T14:00:00Z');
 const iso = (t: number) => new Date(t).toISOString();
 

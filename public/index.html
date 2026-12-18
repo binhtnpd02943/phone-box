@@ -13,6 +13,29 @@
   <script src="/vendor/tailwind.js"></script>
   <link rel="stylesheet" href="/css/cockpit.css" />
   <link rel="stylesheet" href="/css/page.css" />
+  <!-- the whole module graph in one round trip; otherwise each import level waits on the last over the phone's Wi-Fi -->
+  <link rel="modulepreload" href="/js/core/api.js" />
+  <link rel="modulepreload" href="/js/core/constants.js" />
+  <link rel="modulepreload" href="/js/core/dom.js" />
+  <link rel="modulepreload" href="/js/core/state.js" />
+  <link rel="modulepreload" href="/js/core/time.js" />
+  <link rel="modulepreload" href="/js/assets/icons.js" />
+  <link rel="modulepreload" href="/js/widgets/battery.js" />
+  <link rel="modulepreload" href="/js/widgets/bento.js" />
+  <link rel="modulepreload" href="/js/widgets/hud.js" />
+  <link rel="modulepreload" href="/js/widgets/kiosk.js" />
+  <link rel="modulepreload" href="/js/widgets/pace.js" />
+  <link rel="modulepreload" href="/js/widgets/pager.js" />
+  <link rel="modulepreload" href="/js/widgets/rail.js" />
+  <link rel="modulepreload" href="/js/widgets/scrub.js" />
+  <link rel="modulepreload" href="/js/screens/apps.js" />
+  <link rel="modulepreload" href="/js/screens/console.js" />
+  <link rel="modulepreload" href="/js/screens/done.js" />
+  <link rel="modulepreload" href="/js/screens/macros.js" />
+  <link rel="modulepreload" href="/js/screens/prompts.js" />
+  <link rel="modulepreload" href="/js/screens/quota.js" />
+  <link rel="modulepreload" href="/js/screens/stage.js" />
+  <link rel="modulepreload" href="/js/screens/standby.js" />
 </head>
 <body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
   <div class="py-1 space-y-2 min-w-0">

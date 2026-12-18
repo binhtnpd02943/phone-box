@@ -1,4 +1,4 @@
-// The page's one mutable state object, plus the Mac's time zone once /api/config has said it.
+// The page's one mutable state object, its derived labels, plus the Mac's time zone and daemon build once the Mac has said them.
 export const state = {
   theme: 'light',
   collapsed: true,
@@ -153,3 +153,17 @@ export const state = {
 
 // the Mac's IANA zone from /api/config; undefined (the phone's own zone) until then
 export const macTz = { value: undefined };
+// the daemon build this page was served by, from the SSE `build` event; a different one means reload
+export const pageBuild = { value: null };
+
+Object.assign(state, { ip: '', ms: null, thermal: 0, outName: 'Audio', macBri: null, prompts: [], media: null, tempC: null,
+  agenda: [{ title: 'Sprint Sync', time: '10:00', accent: true }, { title: 'Techzen Review', time: '14:30' }] });
+
+export function ipShort() { return state.ip ? '.' + state.ip.split('.').slice(-2).join('.') : '–'; }
+export function outShort() {
+  const n = state.outName || 'Audio';
+  if (/airpods/i.test(n)) return 'AirPods';
+  if (/speaker/i.test(n)) return 'Speakers';
+  // device names come from CoreAudio and land in innerHTML
+  return n.split(' ')[0].replace(/[<>&"']/g, '');
+}

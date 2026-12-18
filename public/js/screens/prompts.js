@@ -3,10 +3,12 @@ import { state } from '../core/state.js';
 import { esc } from '../core/dom.js';
 import { TOKEN, api } from '../core/api.js';
 import { REAL_ICONS } from '../assets/icons.js';
-// shortcut: these still live in main.js (a cycle, safe because they are only read at call time); Task 6 moves them out
-import { mmss, renderStage, renderConsole, flashHud } from '../main.js';
+import { RISK_LABEL } from '../core/constants.js';
+import { mmss } from '../core/time.js';
+import { flashHud } from '../widgets/hud.js';
+import { renderStage } from './stage.js';
+import { renderConsole } from './console.js';
 
-const RISK_LABEL = { danger: '▲ destructive', network: '● network', write: '● writes files', read: '● read-only', exec: '● runs code' };
 const DEMO_CARD = {
   id: 'demo', kind: 'bash', tool: 'Bash', detail: 'npm test -- --test-name-pattern "approvals"', description: 'Run the approval queue tests',
   project: 'phone-box', cwd: '~/Projects/phone-box', risk: 'read', diff: [], questions: [], always: 'Yes, and don’t ask again for npm test:*', msLeft: 120000,

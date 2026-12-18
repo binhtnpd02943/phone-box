@@ -1,11 +1,11 @@
 // Bento Mac Apps screen: CPU dial, network latency history and the Now Playing / volume tile.
-import { state } from '../core/state.js';
+import { state, ipShort, outShort } from '../core/state.js';
+import { THERMAL, HIST_LEN } from '../core/constants.js';
+import { mmss } from '../core/time.js';
 import { esc } from '../core/dom.js';
 import { TOKEN } from '../core/api.js';
-// shortcut: these still live in main.js (a cycle, safe because they are only read at call time); Task 6 moves them out
-import { THERMAL, ipShort, outShort, currentTrack, scrubbing } from '../main.js';
+import { scrubbing } from './scrub.js';
 
-const HIST_LEN = 30;
 const bentoHist = { ms: [], cpu: [] };
 export function pushHist(key, v) {
   if (typeof v !== 'number') return;
@@ -84,6 +84,22 @@ const NP_ICONS = {
   pause: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
   sun: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
 };
+
+export function currentTrack() {
+  if (!TOKEN) {
+    const t = state.tracks[state.trackIdx]; // demo playlist
+    const [posLabel, durLabel] = t.time.split(' / ');
+    return { ...t, posLabel, durLabel, art: null };
+  }
+  const m = state.media;
+  if (!m) return { title: 'Nothing playing', artist: 'Play something in Spotify or Music', pct: 0, color: '#1ed760', art: null, posLabel: '0:00', durLabel: '0:00' };
+  return {
+    title: m.title, artist: [m.artist, m.album !== m.title && m.album].filter(Boolean).join(' · '),
+    pct: m.dur ? Math.min(100, Math.round(m.pos / m.dur * 100)) : 0,
+    color: m.player === 'Spotify' ? '#1ed760' : '#fa2d48', art: m.art,
+    posLabel: mmss(m.pos), durLabel: mmss(m.dur),
+  };
+}
 
 export function renderBentoNp() {
   const t = currentTrack();
