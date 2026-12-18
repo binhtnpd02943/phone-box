@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- The deck page shell: the markup the page modules (public/js/main.js) draw into. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -41,7 +42,6 @@
 <body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
   <div class="py-1 space-y-2 min-w-0">
 
-    <!-- Top Quick Demo Switcher Bar -->
     <div id="demo-bar" class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
       <div class="flex items-center gap-1.5">
         <div class="inline-flex p-0.5 rounded-lg border border-[var(--card-border)] bg-[var(--card)]">
@@ -82,10 +82,9 @@
       </div>
     </div>
 
-    <!-- Responsive Fluid-Safe iPhone X Frame (652 x 340 -> Zero Horizontal Scrollbar!) -->
+    <!-- iPhone X chassis preview (?frame=1): fixed 652 x 340, the wrapper scrolls instead of the page -->
     <div class="w-full overflow-x-auto">
       <div id="device-host" class="theme-light is-collapsed mx-auto w-[652px] h-[340px] relative py-[3px]">
-        <!-- Side Hardware Buttons -->
         <div class="absolute top-0 left-[126px] w-[42px] h-[3px] rounded-t" style="background: var(--side-btn)"></div>
         <div class="absolute top-0 left-[178px] w-[42px] h-[3px] rounded-t" style="background: var(--side-btn)"></div>
         <div class="absolute bottom-0 left-[150px] w-[62px] h-[3px] rounded-b" style="background: var(--side-btn)"></div>
@@ -93,7 +92,6 @@
         <div class="w-full h-full rounded-[44px] p-[9px] chassis-outer relative">
           <div id="glass-root" class="w-full h-full rounded-[35px] display-glass relative overflow-hidden flex">
 
-            <!-- Apple Dynamic Island HUD -->
             <div id="hud" class="hud-island hud-hide absolute top-[8px] left-1/2 z-40 pl-2 pr-3.5 py-1 rounded-full flex items-center gap-2 text-xs font-medium whitespace-nowrap">
               <div id="hud-icon-wrap" class="w-[18px] h-[18px] rounded-[5px] overflow-hidden shrink-0 flex items-center justify-center">
                 <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
@@ -104,20 +102,16 @@
             <!-- iPhone battery detail, opened by tapping the battery under the rail clock -->
             <div id="batt-peek" class="batt-peek" role="status" aria-live="polite"></div>
 
-            <!-- iPhone X Left TrueDepth Sensor Notch -->
             <div id="fake-notch" class="absolute left-0 top-1/2 -translate-y-1/2 w-[21px] h-[142px] bg-[#070709] rounded-r-[15px] border-r border-y border-black/30 z-30 flex flex-col items-center justify-center gap-3 shadow-sm">
               <div class="w-[5px] h-[5px] rounded-full bg-[#101829] border border-[#24324d]"></div>
               <div class="w-[3px] h-[34px] rounded-full bg-[#18181c]"></div>
               <div class="w-[5px] h-[5px] rounded-full bg-[#161018] border border-[#2a1f2e]"></div>
             </div>
 
-            <!-- iOS Home Indicator -->
             <div id="fake-home" class="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[106px] h-[3px] rounded-full z-20 pointer-events-none" style="background: var(--home-bar)"></div>
 
-            <!-- Safe-Area Interior -->
             <div id="glass-inner" class="w-full h-full pl-[27px] pr-[9px] py-[8px] flex gap-2">
 
-              <!-- TOUCH-ZONE COLLAPSIBLE LEFT CONSOLE (Tap header/rail zone or swipe horizontally -> expands/collapses!) -->
               <div
                 id="left-console"
                 data-on-pointerdown="onRailDown"
@@ -127,7 +121,6 @@
                 class="left-console shrink-0 rounded-[19px] p-1.5 flex flex-col justify-between overflow-hidden">
               </div>
 
-              <!-- DYNAMIC RIGHT STAGE -->
               <div id="deck-stage" class="flex-1 min-w-0 h-full deck-faceplate rounded-[20px] p-[8px] flex flex-col justify-between"></div>
 
             </div>
@@ -136,7 +129,6 @@
       </div>
     </div>
 
-    <!-- Designer Spec Footer -->
     <div id="spec-footer" class="flex items-center justify-between text-xs text-[var(--muted-foreground)] px-0.5">
       <span class="font-mono tabular">Chạm vùng đồng hồ / nền trống sidebar (hoặc vuốt ngang) để mở rộng & thu gọn</span>
       <span>V.11 draft · vuốt ngang vùng phím để sang trang</span>

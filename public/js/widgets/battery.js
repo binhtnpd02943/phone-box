@@ -46,8 +46,6 @@ export function batteryEstimateText(min, st) {
   return min < 60 ? `${lead} ~${Math.max(5, Math.round(min / 5) * 5)} phút` : `${lead} khoảng ${Math.round(min / 60)} giờ`;
 }
 
-// Markup and the entry point the app calls.
-
 const BATT_STATES = ['unplugged', 'charging', 'full'];
 const BATT_PEEK_MS = 2000;
 const BATT_TONE_HEX = { charging: '#34c759', low: '#ff3b30', warn: '#ff9f0a', ok: null };

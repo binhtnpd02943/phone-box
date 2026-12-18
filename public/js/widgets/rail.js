@@ -51,14 +51,13 @@ export function onRailUp(e) {
   const wasOnControl = railGesture.onControl;
   railGesture = null;
 
-  // Horizontal swipe works everywhere on the rail (even starting over an item!)
+  // a swipe counts even when it starts over an item
   if (Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy)) {
     if (dx < 0 && !state.collapsed) setSidebarCollapsed(true);
     else if (dx > 0 && state.collapsed) setSidebarCollapsed(false);
     return;
   }
 
-  // Direct tap on clock/status zone or any empty rail area toggles collapse/expand!
   if (!wasOnControl && Math.hypot(dx, dy) < 10) {
     toggleSidebar();
   }

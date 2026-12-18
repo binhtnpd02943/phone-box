@@ -1,6 +1,5 @@
 /* Bento Mac Apps screen + Claude prompt screens (V.13 mockup, docs/mockups/iphone-x-v13-dribbble.html). */
 
-/* ---------- Bento ---------- */
 .bento { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; }
 .is-collapsed .bento { grid-template-columns: minmax(0, 1fr) 180px; }
 .bento-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; container-type: size; }
@@ -59,7 +58,6 @@
 .theme-light .bento-np { --np-bg: #fff; --np-fg: #1c1c1e; --np-dim: rgba(60,60,67,.6); --np-off: rgba(60,60,67,.12); --np-shade: rgba(255,255,255,.7); --np-none: #eef0f4; }
 .theme-light .np-bg { opacity: .35; }
 
-/* ---------- Claude prompt screens ---------- */
 .ap { --clay: #d97757; flex: 1; min-height: 0; position: relative; border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 170px minmax(0, 1fr); background: #121213; }
 .ap.danger { --clay: #ff453a; }
 .ap.ask { --clay: #a78bfa; }
@@ -116,7 +114,7 @@
   .np-eq i, .ap-core img, .ap-halo { animation: none; }
 }
 
-/* AI Quota, Claude solo: pace instrument (public/pace.js) */
+/* AI Quota, Claude solo: pace instrument (public/js/widgets/pace.js) */
 .pace { --pace-calm: #16a34a; --pace-warm: #d97706; --pace-hot: #dc2626; --pace-claude: #d97757;
   flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 .theme-dark .pace { --pace-calm: #4ade80; --pace-warm: #fbbf24; --pace-hot: #f87171; }
@@ -197,8 +195,7 @@
 .pace-row-lbl { display: flex; justify-content: space-between; gap: 8px; }
 .pace-row-lbl span { font-weight: 500; color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
-/* ---- iPhone battery under the rail clock (battery.js) ---- */
-/* A solid capsule in iOS system colours: the fill shows the level over a deeper shade of the same hue, so the white
+/* iPhone battery under the rail clock (battery.js). A solid capsule in iOS system colours: the fill shows the level over a deeper shade of the same hue, so the white
    number and bolt read the same over both parts instead of splitting into two colours. */
 .batt { --batt-fill: #3a3a3c; --batt-rest: #8e8e93;
   display: inline-flex; align-items: center; cursor: pointer; background: none; border: 0;

@@ -96,8 +96,6 @@ function permissionPane(c) {
     </div>`;
 }
 
-/* ---------- AskUserQuestion ---------- */
-
 function questionState(c) {
   if (claudeUI.q.id !== c.id) claudeUI.q = { id: c.id, tab: 0, picks: {} };
   return claudeUI.q;
@@ -165,8 +163,6 @@ export function qSubmit() {
   const answers = Object.fromEntries(c.questions.filter(q => answerText(q, qs.picks)).map(q => [q.question, answerText(q, qs.picks)]));
   sendPromptAnswer(c, { decision: 'allow', answers });
 }
-
-/* ---------- shared ---------- */
 
 export function renderPromptView() {
   const list = state.prompts.length ? state.prompts : [DEMO_CARD];

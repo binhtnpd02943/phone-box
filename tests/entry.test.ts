@@ -1,3 +1,4 @@
+// Every script package.json runs and the launchd entry file exist, and the entry stays thin.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

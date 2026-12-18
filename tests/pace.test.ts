@@ -1,3 +1,4 @@
+// The quota pace projection and its verdict.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pacePlan, paceVerdict } from '../public/js/widgets/pace.js';

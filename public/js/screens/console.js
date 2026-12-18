@@ -20,7 +20,6 @@ export function renderConsole() {
   ];
 
   if (state.collapsed) {
-    // COMPACT 58px RAIL: Touch-zone clock header + Real-Life 3D Icons + Corner Badges!
     const nextTheme = isDark ? THEME.LIGHT : THEME.DARK;
     const themeIcon = isDark ? REAL_ICONS.nav_day : REAL_ICONS.nav_night;
 
@@ -73,7 +72,6 @@ export function renderConsole() {
       </div>
     `;
   } else {
-    // EXPANDED 154px CONSOLE: Full Clock/MacBook Touch Zone + Real-Life 3D Icons + Labels!
     box.innerHTML = `
       <div class="px-1.5 py-1 rounded-[11px] hover:bg-[var(--nav-hover)] transition-colors">
         <div class="flex items-center justify-between gap-1 whitespace-nowrap">

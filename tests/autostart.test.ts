@@ -1,3 +1,4 @@
+// The launchd plist the autostart script writes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LABEL, plist } from '../src/server/scripts/autostart.ts';

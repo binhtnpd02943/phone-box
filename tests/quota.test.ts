@@ -1,3 +1,4 @@
+// The Claude and Antigravity quota readers, against canned replies.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseClaudeUsage, planName } from '../src/server/quota/claude.ts';

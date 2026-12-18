@@ -1,3 +1,4 @@
+// The cockpit server end to end (HTTP, SSE, commands, battery reports, hooks) plus token and command validation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

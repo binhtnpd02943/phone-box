@@ -1,3 +1,4 @@
+// Battery tone, low-battery alerts and the time-left estimate on the page, fed by iOS Shortcuts reports.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { batteryTone, batteryAlerts, batteryEstimate, batteryEstimateText, pbBattery } from '../public/js/widgets/battery.js';

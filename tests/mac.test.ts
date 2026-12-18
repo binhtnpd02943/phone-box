@@ -1,3 +1,4 @@
+// The macOS output parsers and the Mac bridge, with a stubbed command runner.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

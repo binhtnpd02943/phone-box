@@ -1,3 +1,4 @@
+// Installing and uninstalling the Claude Code hooks in settings.json.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHooks } from '../src/server/scripts/install-hook.ts';

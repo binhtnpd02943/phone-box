@@ -1,8 +1,6 @@
+/* Deck page styles: theme tokens, rail and key grid, StandBy, and the kiosk layout. */
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* ==========================================================================
-       TRUE NATIVE DARK & LIGHT HARDWARE TOKENS
-       ========================================================================== */
     .theme-dark {
       --steel-rim: linear-gradient(180deg, #404048 0%, #19191e 38%, #101013 68%, #2f2f37 100%);
       --steel-hi: rgba(255, 255, 255, 0.25);
@@ -150,9 +148,6 @@
       transition: background-color 320ms ease, color 240ms ease;
     }
 
-    /* ==========================================================================
-       TOUCH-ZONE COLLAPSIBLE LEFT CONSOLE (154px <-> 58px, ZERO CHEVRON ICON)
-       ========================================================================== */
     .left-console {
       width: 154px;
       background: var(--console-bg);
@@ -172,7 +167,6 @@
       transform: scale(0.985);
     }
 
-    /* Real-Life 3D Miniature Optical Icon Squircles in Sidebar */
     .nav-3d-squircle {
       position: relative;
       border-radius: 23%;
@@ -205,7 +199,6 @@
       transition: background 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
     }
 
-    /* Keys automatically scale up when sidebar collapses! */
     .key-stage {
       perspective: 460px;
       --key-dim: 88px;
@@ -363,7 +356,6 @@
       animation: keySpringIn 260ms cubic-bezier(0.20, 1.25, 0.36, 1) forwards;
     }
 
-    /* StandBy Elements */
     .flip-card {
       position: relative;
       background: linear-gradient(180deg, var(--flap-top) 0%, var(--flap-top) 49.5%, var(--flap-bot) 50.5%, var(--flap-bot) 100%);
@@ -446,7 +438,7 @@
       transform: translate(-50%, 0) scale(1);
     }
 
-    /* ---------- kiosk: real iPhone full-screen (default; ?frame=1 shows the chassis preview) ---------- */
+    /* kiosk: real iPhone full-screen (default; ?frame=1 shows the chassis preview) */
     html.kiosk, html.kiosk body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
     /* the notch, home-bar and status-bar margins take the screen color, so light mode has no black frame */
     html.kiosk:has(#device-host.theme-light), html.kiosk:has(#device-host.theme-light) body { background: #eceff4; }

@@ -1,3 +1,4 @@
+// The narrowing helpers for untrusted JSON.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cut, num, obj, str } from '../src/server/lib/guards.ts';

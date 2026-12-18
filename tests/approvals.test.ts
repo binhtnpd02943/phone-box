@@ -1,3 +1,4 @@
+// Approval queue, risk labels and the card details shown on the phone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApprovalQueue, hookOutput } from '../src/server/approvals/queue.ts';
