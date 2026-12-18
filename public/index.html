@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/cockpit.css" />
   <script src="/bento.js"></script>
   <script src="/pace.js"></script>
+  <script src="/battery.js"></script>
   <script src="/claude.js"></script>
   <style>
     .tabular { font-variant-numeric: tabular-nums; }
@@ -546,6 +547,9 @@
               <span id="hud-msg" class="font-medium">Ready</span>
             </div>
 
+            <!-- iPhone battery detail, opened by tapping the battery under the rail clock -->
+            <div id="batt-peek" class="batt-peek" role="status" aria-live="polite"></div>
+
             <!-- iPhone X Left TrueDepth Sensor Notch -->
             <div id="fake-notch" class="absolute left-0 top-1/2 -translate-y-1/2 w-[21px] h-[142px] bg-[#070709] rounded-r-[15px] border-r border-y border-black/30 z-30 flex flex-col items-center justify-center gap-3 shadow-sm">
               <div class="w-[5px] h-[5px] rounded-full bg-[#101829] border border-[#24324d]"></div>
@@ -597,6 +601,9 @@
       standbyNight: false,
       frontApp: 'antigravity',
       cliPrompt: false,
+      battery: null,          // { level, state } from the native shell; null in Safari
+      batterySamples: [],
+      batteryArmed: { 20: true, 10: true },
       cliDone: false,
       page: { apps: 0, macros: 0 },
       claudeInspect: false,
@@ -974,7 +981,7 @@
         box.innerHTML = `
           <div class="w-full py-1.5 px-1 rounded-[11px] flex flex-col items-center justify-center gap-1 hover:bg-[var(--nav-hover)] transition-colors">
             <span id="clock-hm" class="text-xs font-mono font-bold tabular leading-none tracking-tight" style="color: var(--ink-1)">${c.hh}:${c.mm}</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_rgba(16,185,129,0.75)]"></span>
+            ${batteryGlyph(state.battery, 'rail')}
           </div>
 
           <div class="flex flex-col items-center gap-2 my-auto">
@@ -1028,8 +1035,8 @@
               <span id="clock-s" class="text-xs font-mono font-medium tabular text-[#f97316]">:${c.ss}</span>
             </div>
             <div class="flex items-center gap-1.5 text-xs font-mono mt-1 whitespace-nowrap" style="color: var(--ink-3)">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_5px_rgba(16,185,129,0.7)] shrink-0"></span>
-              <span>MacBook Pro</span>
+              ${batteryGlyph(state.battery, 'line')}
+              <span>${state.battery ? 'iPhone' : 'MacBook Pro'}</span>
             </div>
           </div>
 

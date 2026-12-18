@@ -38,3 +38,57 @@ function batteryEstimateText(min, st) {
   const lead = st === 'charging' ? 'Đầy sau' : 'Còn';
   return min < 60 ? `${lead} ~${Math.max(5, Math.round(min / 5) * 5)} phút` : `${lead} khoảng ${Math.round(min / 60)} giờ`;
 }
+
+// ---- Markup and the entry point the app calls ----
+
+const BATT_STATES = ['unplugged', 'charging', 'full'];
+const BATT_PEEK_MS = 2000;
+const BATT_TONE_HEX = { charging: '#10b981', low: '#ef4444', warn: '#f59e0b', ok: null };
+const BATT_SAY = { unplugged: 'rút sạc', charging: 'đang sạc', full: 'đầy pin' };
+const battBolt = '<svg class="batt-bolt" viewBox="0 0 7 10" aria-hidden="true"><path d="M4 0 0 5.6h2.6L2 10l5-6H4.2z"/></svg>';
+
+/** The rail's battery, or today's green dot when the app has not reported one. `size` is 'rail' (compact) or 'line' (expanded). */
+function batteryGlyph(b, size) {
+  if (!b) return `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_rgba(16,185,129,0.75)] shrink-0"></span>`;
+  const tone = batteryTone(b), still = b.state === 'full' || b.level >= 100;
+  return `<button type="button" class="batt batt-${size} is-${tone}${still ? ' is-still' : ''}" data-stop-rail onclick="toggleBatteryPeek(event)"
+      aria-label="iPhone pin ${b.level}%, ${BATT_SAY[b.state]}"><span class="batt-cell"><i style="width:${b.level}%"></i></span>${tone === 'charging' ? battBolt : ''}<span class="batt-pct">${b.level}%</span></button>`;
+}
+
+function batteryPeekHtml(b, samples) {
+  const tone = batteryTone(b), ticks = Array.from({ length: 20 }, (_, i) => `<i class="${(i + .5) / 20 <= b.level / 100 ? 'on' : ''}"></i>`).join('');
+  return `<div class="b-cap">iPhone · ${BATT_SAY[b.state]}</div>
+    <div class="b-thin batt-peek-num">${b.level}<small>%</small></div>
+    <div class="batt-peek-ticks is-${tone}">${ticks}</div>
+    <div class="batt-peek-say">${batteryEstimateText(batteryEstimate(samples, b.state), b.state)}</div>`;
+}
+
+let battPeekTimer = 0;
+function toggleBatteryPeek(e) {
+  e?.stopPropagation();
+  const peek = document.getElementById('batt-peek'), root = document.getElementById('glass-root');
+  if (!peek || !state.battery) return;
+  clearTimeout(battPeekTimer);
+  if (peek.classList.contains('is-open')) return peek.classList.remove('is-open');
+  // the deck is scaled to the screen: convert the glyph's screen box back to unscaled px inside #glass-root
+  const r = root.getBoundingClientRect(), g = e.currentTarget.getBoundingClientRect(), k = r.width / root.offsetWidth;
+  peek.style.left = `${(g.left - r.left) / k - 6}px`;
+  peek.style.top = `${(g.bottom - r.top) / k + 8}px`;
+  peek.innerHTML = batteryPeekHtml(state.battery, state.batterySamples);
+  peek.classList.add('is-open');
+  battPeekTimer = setTimeout(() => peek.classList.remove('is-open'), BATT_PEEK_MS);
+}
+
+/** Called by the native shell on every battery change and after each page load. Anything malformed is ignored. */
+globalThis.pbBattery = function (raw) {
+  const level = Math.round(Number(raw?.level)), st = raw?.state;
+  if (!(level >= 0 && level <= 100) || !BATT_STATES.includes(st)) return;
+  const prev = state.battery, next = { level, state: st };
+  const sample = { t: Date.now(), level };
+  state.batterySamples = prev?.state === st ? [...state.batterySamples, sample] : [sample];
+  const { msg, armed } = batteryAlerts(prev, next, state.batteryArmed);
+  state.batteryArmed = armed;
+  state.battery = next;
+  if (msg) flashHud(msg, BATT_TONE_HEX[batteryTone(next)] || '#f59e0b');
+  renderConsole();
+};

@@ -196,3 +196,41 @@
 .pace-empty { margin: auto; font-size: 12.5px; color: var(--ink-3); }
 .pace-row-lbl { display: flex; justify-content: space-between; gap: 8px; }
 .pace-row-lbl span { font-weight: 500; color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* ---- iPhone battery under the rail clock (battery.js) ---- */
+.batt { --batt-fill: var(--ink-1); --batt-shell: color-mix(in srgb, var(--ink-3) 70%, transparent);
+  display: inline-flex; align-items: center; gap: 3px; color: var(--ink-1); cursor: pointer; background: none; border: 0;
+  /* a 32px tall hit area without moving the layout */
+  padding: 11px 6px; margin: -11px -6px; -webkit-tap-highlight-color: transparent; }
+.batt:focus-visible { outline: 2px solid var(--ink-3); outline-offset: -8px; border-radius: 8px; }
+.batt.is-charging { --batt-fill: #10b981; color: #10b981; }
+.batt.is-warn { --batt-fill: #f59e0b; }
+.batt.is-low { --batt-fill: #ef4444; color: #ef4444; }
+.batt-cell { position: relative; width: 17px; height: 8px; padding: 1px; box-sizing: border-box; flex: none;
+  border: 1.2px solid var(--batt-shell); border-radius: 2.5px; }
+.batt-cell::after { content: ''; position: absolute; right: -3px; top: 1.5px; width: 1.5px; height: 3px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
+.batt-cell i { position: relative; display: block; height: 100%; min-width: 1.5px; border-radius: 1px; background: var(--batt-fill); overflow: hidden; }
+.batt-bolt { width: 6px; height: 9px; fill: currentColor; margin: 0 -1px 0 -1px; flex: none; }
+.batt-pct { font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.batt-line .batt-pct { font-size: 11px; font-weight: 600; }
+.batt-line + span { margin-left: 2px; }
+/* charging: one slow light sweep across the fill, stopped once full */
+@media (prefers-reduced-motion: no-preference) {
+  .batt.is-charging:not(.is-still) .batt-cell i::after { content: ''; position: absolute; inset: 0; width: 70%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .8), transparent); animation: battSweep 2.6s cubic-bezier(.45, 0, .2, 1) infinite; }
+}
+@keyframes battSweep { from { transform: translateX(-120%); } 70%, to { transform: translateX(260%); } }
+
+.batt-peek { position: absolute; z-index: 45; width: 170px; padding: 11px 13px 12px; border-radius: 16px; pointer-events: none;
+  background: var(--bento-tile); border: 1px solid var(--card-border); box-shadow: 0 16px 34px -10px rgba(0, 0, 0, .38), 0 2px 6px rgba(0, 0, 0, .08);
+  opacity: 0; transform: translateY(-4px) scale(.96); transform-origin: 18px 0; transition: opacity .18s ease, transform .28s cubic-bezier(.16, 1, .3, 1); }
+.batt-peek.is-open { opacity: 1; transform: none; }
+.batt-peek-num { font-size: 38px; margin: 6px 0 8px; }
+.batt-peek-ticks { display: flex; gap: 2px; height: 11px; margin-bottom: 8px; }
+.batt-peek-ticks i { flex: 1; border-radius: 1.5px; background: var(--track-bg); }
+.batt-peek-ticks i.on { background: var(--ink-1); opacity: .85; }
+.batt-peek-ticks.is-charging i.on { background: #10b981; opacity: 1; }
+.batt-peek-ticks.is-warn i.on { background: #f59e0b; opacity: 1; }
+.batt-peek-ticks.is-low i.on { background: #ef4444; opacity: 1; }
+.batt-peek-say { font-size: 12.5px; font-weight: 600; color: var(--ink-1); }
+@media (prefers-reduced-motion: reduce) { .batt-peek { transform: none; transition: opacity .15s linear; } }
