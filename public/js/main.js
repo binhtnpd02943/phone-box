@@ -4,6 +4,7 @@ import { withAlpha } from './core/dom.js';
 import { TOKEN, params, api, connect } from './core/api.js';
 import { MODE } from './core/constants.js';
 import { getClockParts, fmtResetAt } from './core/time.js';
+import { registerActions, installDelegation } from './core/actions.js';
 import { flashHud } from './widgets/hud.js';
 import { syncHostClasses, toggleSidebar, onRailDown, onRailUp, onRailCancel, setTheme, setMode, initRail } from './widgets/rail.js';
 import { scrubbing, startScrub, moveScrub, endScrub } from './widgets/scrub.js';
@@ -14,13 +15,47 @@ import { tickPace } from './widgets/pace.js';
 import { toggleBatteryPeek, pbBattery } from './widgets/battery.js';
 import { renderStage } from './screens/stage.js';
 import { renderConsole } from './screens/console.js';
-import { onKeyMove, onKeyLeave, tapApp, renderSystemStrip, syncAppLeds } from './screens/apps.js';
+import { onKeyMove, onKeyLeave, tapApp, flashCpuLoad, renderSystemStrip, syncAppLeds } from './screens/apps.js';
 import { tapAction } from './screens/macros.js';
 import { toggleStandbyNight, setStandbyFace, togglePomodoro, setPomoPreset, toggleMedia, nextTrack } from './screens/standby.js';
-import { triggerDone, triggerPrompt } from './screens/done.js';
+import { triggerDone, triggerPrompt, dismissDone, showDoneOnMac } from './screens/done.js';
+import { inspectClaude, cycleClaudeAccount, switchClaudeAccount } from './screens/quota.js';
 import { trackDeadlines, answerPrompt, qTab, qPick, qSubmit } from './screens/prompts.js';
 
 initRail({ renderConsole, renderStage });
+
+// every data-action / data-on-* name in the markup; arguments come from the element's data-*
+registerActions({
+  setTheme: (el, ev) => setTheme(el.dataset.theme, ev),
+  setMode: (el, ev) => setMode(el.dataset.mode, ev),
+  toggleSidebar, triggerPrompt, triggerDone, dismissDone, showDoneOnMac,
+  onRailDown: (el, ev) => onRailDown(ev),
+  onRailUp: (el, ev) => onRailUp(ev),
+  onRailCancel, toggleBatteryPeek, flashCpuLoad,
+  flashHud: el => flashHud(el.dataset.msg, el.dataset.color),
+  tapApp: el => tapApp(el.dataset.id),
+  tapAction: el => tapAction(el.dataset.id),
+  onKeyMove: (el, ev) => onKeyMove(ev, el),
+  onKeyLeave,
+  pressKey: el => el.classList.add('is-pressing'),
+  releaseKey: el => el.classList.remove('is-pressing'),
+  removeSelf: el => el.remove(),
+  startScrub: (el, ev) => startScrub(ev, el.dataset.scrub, el),
+  moveScrub: (el, ev) => moveScrub(ev),
+  endScrub, onPagerScroll,
+  gotoPage: el => gotoPage(el.dataset.kind, Number(el.dataset.page)),
+  setStandbyFace: el => setStandbyFace(el.dataset.face),
+  toggleStandbyNight, togglePomodoro, toggleMedia,
+  setPomoPreset: el => setPomoPreset(Number(el.dataset.min)),
+  resetPomo: () => setPomoPreset(state.pomoTotal / 60),
+  nextTrack: el => nextTrack(Number(el.dataset.step)),
+  answerPrompt: el => answerPrompt(el.dataset.decision, 'always' in el.dataset),
+  qTab: el => qTab(Number(el.dataset.tab)),
+  qPick: el => qPick(Number(el.dataset.pick)),
+  qSubmit, cycleClaudeAccount, switchClaudeAccount,
+  inspectClaude: el => inspectClaude('inspect' in el.dataset),
+});
+installDelegation();
 
 function tickLoop() {
   const c = getClockParts();
@@ -211,11 +246,3 @@ async function loadDeck() {
 
 // the iOS app calls this after load with each battery report (ios/PhoneBox/App.swift)
 window.pbBattery = raw => pbBattery(raw, { flashHud, renderConsole });
-
-// shortcut: inline handlers still call globals; removed when handlers move to data-action (Task 7)
-Object.assign(window, {
-  state, flashHud, renderConsole, renderStage, setTheme, toggleSidebar, setMode, triggerPrompt, triggerDone,
-  onRailDown, onRailUp, onRailCancel, onKeyMove, onKeyLeave, startScrub, moveScrub, endScrub, onPagerScroll, gotoPage,
-  tapApp, tapAction, toggleMedia, nextTrack, toggleStandbyNight, togglePomodoro, setPomoPreset, setStandbyFace,
-  toggleBatteryPeek, answerPrompt, qTab, qPick, qSubmit,
-});

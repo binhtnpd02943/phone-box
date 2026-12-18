@@ -51,7 +51,7 @@ export function renderBentoMini() {
   const ms = state.ms;
   const netColor = ms == null ? '#ef4444' : ms < 60 ? '#30d158' : ms < 150 ? '#f59e0b' : '#ef4444';
   return `
-    <button class="bento-tile b-cpu text-left" onclick="flashHud('Apple Silicon load: ${state.cpuLoad}%', '#0ea5e9')">
+    <button class="bento-tile b-cpu text-left" data-action="flashHud" data-msg="Apple Silicon load: ${state.cpuLoad}%" data-color="#0ea5e9">
       ${bentoDial(state.cpuLoad / 100, 64)}
       <div class="min-w-0">
         <div class="b-cap">CPU</div>
@@ -59,7 +59,7 @@ export function renderBentoMini() {
         <div class="text-[11px] mt-0.5 whitespace-nowrap" style="color: var(--ink-2)">peak ${peak}%</div>
       </div>
     </button>
-    <button class="bento-tile b-net text-left" onclick="flashHud('LAN ${state.ip || 'unknown'}', '#10b981')">
+    <button class="bento-tile b-net text-left" data-action="flashHud" data-msg="LAN ${esc(state.ip || 'unknown')}" data-color="#10b981">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0"><div class="b-cap">Network</div>
           <div class="flex items-center gap-1.5 text-[11.5px] mt-1" style="color: var(--ink-2)"><span class="b-dot" style="background:${netColor}"></span>LAN ${ipShort()}</div></div>
@@ -73,7 +73,7 @@ function bentoRamp(kind, pct, n, h, color, lo) {
   const lit = pct == null ? 0 : Math.round(pct / 100 * n);
   const bars = Array.from({ length: n }, (_, i) =>
     `<i class="${i < lit ? 'lit' : ''}" style="height:${Math.round((lo + (1 - lo) * i / (n - 1)) * 100)}%"></i>`).join('');
-  const drag = pct == null ? '' : `onpointerdown="startScrub(event,'${kind}',this)" onpointermove="moveScrub(event)" onpointerup="endScrub()" onpointercancel="endScrub()"`;
+  const drag = pct == null ? '' : `data-scrub="${kind}" data-on-pointerdown="startScrub" data-on-pointermove="moveScrub" data-on-pointerup="endScrub" data-on-pointercancel="endScrub"`;
   return `<div id="ramp-${kind}" class="ramp" style="height:${h}px;--c:${color}" ${drag} role="slider" aria-label="${kind === 'vol' ? 'Volume' : 'Brightness'}" aria-valuenow="${pct ?? 0}">${bars}</div>`;
 }
 
@@ -120,9 +120,9 @@ export function renderBentoNp() {
     </div>
     <div class="np-bri">${NP_ICONS.sun}<div class="flex-1">${bentoRamp('bri', state.macBri, 24, 9, '#ffb340', .9)}</div><span id="np-bri-val">${state.macBri == null ? 'n/a' : state.macBri + '%'}</span></div>
     <div class="np-ctrl">
-      <button onclick="nextTrack(-1)" aria-label="Previous track">${NP_ICONS.prev}</button>
-      <button class="pp" onclick="toggleMedia()" aria-label="${playing ? 'Pause' : 'Play'}">${playing ? NP_ICONS.pause : NP_ICONS.play}</button>
-      <button onclick="nextTrack(1)" aria-label="Next track">${NP_ICONS.next}</button>
+      <button data-action="nextTrack" data-step="-1" aria-label="Previous track">${NP_ICONS.prev}</button>
+      <button class="pp" data-action="toggleMedia" aria-label="${playing ? 'Pause' : 'Play'}">${playing ? NP_ICONS.pause : NP_ICONS.play}</button>
+      <button data-action="nextTrack" data-step="1" aria-label="Next track">${NP_ICONS.next}</button>
     </div>`;
 }
 

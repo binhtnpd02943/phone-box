@@ -53,11 +53,11 @@ export function renderMacrosView(animate) {
           return `
             <button
               id="sock-${k.id}"
-              onclick="tapAction('${k.id}')"
-              onpointermove="onKeyMove(event, this)"
-              onpointerleave="onKeyLeave(this)"
-              onpointerdown="this.classList.add('is-pressing')"
-              onpointerup="this.classList.remove('is-pressing')"
+              data-action="tapAction" data-id="${k.id}"
+              data-on-pointermove="onKeyMove"
+              data-on-pointerleave="onKeyLeave"
+              data-on-pointerdown="pressKey"
+              data-on-pointerup="releaseKey"
               aria-label="${k.name}"
               style="--app-glow: ${glow}; --app-glow-soft: ${glowSoft}; animation-delay: ${i * 25}ms"
               class="${animate ? 'key-cascade' : ''} lcd-socket ${isMicMuted ? 'lcd-socket-front' : ''} cursor-pointer">

@@ -45,7 +45,7 @@ export function renderConsole() {
           return `
             <button
               data-stop-rail="1"
-              onclick="setMode('${it.id}', event)"
+              data-action="setMode" data-mode="${it.id}"
               title="${it.label}"
               style="${btnStyle}"
               class="nav-btn relative w-[44px] h-[44px] rounded-[13px] flex items-center justify-center cursor-pointer transition-all hover:bg-[var(--nav-hover)]">
@@ -63,7 +63,7 @@ export function renderConsole() {
       <div class="flex flex-col items-center pb-0.5">
         <button
           data-stop-rail="1"
-          onclick="setTheme('${nextTheme}', event)"
+          data-action="setTheme" data-theme="${nextTheme}"
           title="Switch Dark / Light"
           class="nav-btn w-[44px] h-[38px] rounded-[12px] hw-row flex items-center justify-center cursor-pointer hover:opacity-95 transition-all">
           <div class="nav-3d-squircle w-[26px] h-[26px] shrink-0">
@@ -101,7 +101,7 @@ export function renderConsole() {
           return `
             <button
               data-stop-rail="1"
-              onclick="setMode('${it.id}', event)"
+              data-action="setMode" data-mode="${it.id}"
               style="${st}"
               class="nav-btn w-full h-[35px] px-1.5 rounded-[10px] flex items-center justify-between text-xs font-medium cursor-pointer transition-all whitespace-nowrap hover:bg-[var(--nav-hover)]">
               <span class="flex items-center gap-2 min-w-0">
@@ -117,13 +117,13 @@ export function renderConsole() {
       </div>
 
       <div data-stop-rail="1" class="grid grid-cols-2 p-0.5 rounded-[10px] text-xs font-medium" style="background: var(--row-bg); border: 1px solid var(--divider)">
-        <button onclick="setTheme('dark', event)" style="${isDark ? 'background:var(--nav-active-bg);color:var(--ink-1);box-shadow:var(--nav-active-shadow)' : 'color:var(--ink-3)'}" class="h-[27px] rounded-[8px] cursor-pointer transition-all flex items-center justify-center gap-1.5">
+        <button data-action="setTheme" data-theme="${THEME.DARK}" style="${isDark ? 'background:var(--nav-active-bg);color:var(--ink-1);box-shadow:var(--nav-active-shadow)' : 'color:var(--ink-3)'}" class="h-[27px] rounded-[8px] cursor-pointer transition-all flex items-center justify-center gap-1.5">
           <span class="nav-3d-squircle w-[15px] h-[15px] shrink-0 block">
             <img src="${REAL_ICONS.nav_night}" alt="" class="w-full h-full object-cover block" draggable="false" />
           </span>
           <span>Dark</span>
         </button>
-        <button onclick="setTheme('light', event)" style="${!isDark ? 'background:var(--nav-active-bg);color:var(--ink-1);box-shadow:var(--nav-active-shadow)' : 'color:var(--ink-3)'}" class="h-[27px] rounded-[8px] cursor-pointer transition-all flex items-center justify-center gap-1.5">
+        <button data-action="setTheme" data-theme="${THEME.LIGHT}" style="${!isDark ? 'background:var(--nav-active-bg);color:var(--ink-1);box-shadow:var(--nav-active-shadow)' : 'color:var(--ink-3)'}" class="h-[27px] rounded-[8px] cursor-pointer transition-all flex items-center justify-center gap-1.5">
           <span class="nav-3d-squircle w-[15px] h-[15px] shrink-0 block">
             <img src="${REAL_ICONS.nav_day}" alt="" class="w-full h-full object-cover block" draggable="false" />
           </span>

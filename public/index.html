@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/css/cockpit.css" />
   <link rel="stylesheet" href="/css/page.css" />
   <!-- the whole module graph in one round trip; otherwise each import level waits on the last over the phone's Wi-Fi -->
+  <link rel="modulepreload" href="/js/core/actions.js" />
   <link rel="modulepreload" href="/js/core/api.js" />
   <link rel="modulepreload" href="/js/core/constants.js" />
   <link rel="modulepreload" href="/js/core/dom.js" />
@@ -44,37 +45,37 @@
     <div id="demo-bar" class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
       <div class="flex items-center gap-1.5">
         <div class="inline-flex p-0.5 rounded-lg border border-[var(--card-border)] bg-[var(--card)]">
-          <button onclick="setTheme('dark')" id="top-dark" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          <button data-action="setTheme" data-theme="dark" id="top-dark" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
             Dark
           </button>
-          <button onclick="setTheme('light')" id="top-light" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all bg-[var(--foreground)] text-[var(--background)]">
+          <button data-action="setTheme" data-theme="light" id="top-light" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all bg-[var(--foreground)] text-[var(--background)]">
             Light
           </button>
         </div>
 
-        <button onclick="toggleSidebar()" id="top-collapse-btn" class="px-2.5 py-1 rounded-md border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer hover:opacity-90">
+        <button data-action="toggleSidebar" id="top-collapse-btn" class="px-2.5 py-1 rounded-md border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer hover:opacity-90">
           <span id="top-collapse-label">Rail: Compact</span>
         </button>
       </div>
 
       <div class="flex items-center gap-1.5 flex-wrap">
-        <button onclick="setMode('apps')" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
+        <button data-action="setMode" data-mode="apps" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
           Mac Apps
         </button>
-        <button onclick="setMode('macros')" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
+        <button data-action="setMode" data-mode="macros" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
           Actions
         </button>
-        <button onclick="setMode('quota')" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
+        <button data-action="setMode" data-mode="quota" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
           AI Quota
         </button>
-        <button onclick="setMode('standby')" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
+        <button data-action="setMode" data-mode="standby" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer">
           StandBy
         </button>
-        <button onclick="triggerPrompt()" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer flex items-center gap-1">
+        <button data-action="triggerPrompt" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>
           <span>Prompt</span>
         </button>
-        <button onclick="triggerDone()" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer flex items-center gap-1">
+        <button data-action="triggerDone" class="px-2 py-1 rounded-md border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--card)] cursor-pointer flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
           <span>Claude Done</span>
         </button>
@@ -119,9 +120,9 @@
               <!-- TOUCH-ZONE COLLAPSIBLE LEFT CONSOLE (Tap header/rail zone or swipe horizontally -> expands/collapses!) -->
               <div
                 id="left-console"
-                onpointerdown="onRailDown(event)"
-                onpointerup="onRailUp(event)"
-                onpointercancel="onRailCancel()"
+                data-on-pointerdown="onRailDown"
+                data-on-pointerup="onRailUp"
+                data-on-pointercancel="onRailCancel"
                 title="Touch clock or empty rail zone to expand / collapse"
                 class="left-console shrink-0 rounded-[19px] p-1.5 flex flex-col justify-between overflow-hidden">
               </div>

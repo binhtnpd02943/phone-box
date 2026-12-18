@@ -58,7 +58,7 @@ const battBolt = '<svg class="batt-bolt" viewBox="0 0 7 10" aria-hidden="true"><
 export function batteryGlyph(b, size) {
   if (!b) return `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_rgba(16,185,129,0.75)] shrink-0"></span>`;
   const tone = batteryTone(b), still = b.state === 'full' || b.level >= 100;
-  return `<button type="button" class="batt batt-${size} is-${tone}${still ? ' is-still' : ''}" data-stop-rail onclick="toggleBatteryPeek(event)"
+  return `<button type="button" class="batt batt-${size} is-${tone}${still ? ' is-still' : ''}" data-stop-rail data-action="toggleBatteryPeek"
       aria-label="iPhone pin ${b.level}%, ${BATT_SAY[b.state]}"><span class="batt-cell${b.level >= 100 ? ' is-3' : ''}" style="--lvl:${b.level}%"><i></i><b aria-hidden="true">${tone === 'charging' ? battBolt : ''}${b.level}</b></span></button>`;
 }
 
@@ -71,14 +71,14 @@ function batteryPeekHtml(b, samples) {
 }
 
 let battPeekTimer = 0;
-export function toggleBatteryPeek(e) {
+export function toggleBatteryPeek(glyph, e) {
   e?.stopPropagation();
   const peek = document.getElementById('batt-peek'), root = document.getElementById('glass-root');
   if (!peek || !state.battery) return;
   clearTimeout(battPeekTimer);
   if (peek.classList.contains('is-open')) return peek.classList.remove('is-open');
   // the deck is scaled to the screen: convert the glyph's screen box back to unscaled px inside #glass-root
-  const r = root.getBoundingClientRect(), g = e.currentTarget.getBoundingClientRect(), k = r.width / root.offsetWidth;
+  const r = root.getBoundingClientRect(), g = glyph.getBoundingClientRect(), k = r.width / root.offsetWidth;
   peek.style.left = `${(g.left - r.left) / k - 6}px`;
   peek.style.top = `${(g.bottom - r.top) / k + 8}px`;
   peek.innerHTML = batteryPeekHtml(state.battery, state.batterySamples);

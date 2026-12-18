@@ -9,7 +9,7 @@ export function renderPager(kind, items, renderKey) {
   const blank = `<div class="lcd-socket opacity-40 pointer-events-none"><div class="lcd-lens lcd-dormant"></div></div>`;
   return `
     <div class="flex-1 min-h-0 flex flex-col">
-      <div class="key-pager flex-1 min-h-0" data-kind="${kind}" onscroll="onPagerScroll(this)">
+      <div class="key-pager flex-1 min-h-0" data-kind="${kind}" data-on-scroll="onPagerScroll">
         ${pages.map(p => `
           <div class="key-page">
             <div class="grid grid-cols-4 grid-rows-2 gap-y-[9px] key-stage" style="column-gap: var(--key-gap-x)">
@@ -20,7 +20,7 @@ export function renderPager(kind, items, renderKey) {
       </div>
       ${pages.length > 1 ? `
         <div class="flex items-center justify-center gap-1.5 h-[8px] pt-[3px]">
-          ${pages.map((_, i) => `<button onclick="gotoPage('${kind}', ${i})" aria-label="Page ${i + 1}" class="page-dot ${i === cur ? 'page-dot-on' : ''} cursor-pointer"></button>`).join('')}
+          ${pages.map((_, i) => `<button data-action="gotoPage" data-kind="${kind}" data-page="${i}" aria-label="Page ${i + 1}" class="page-dot ${i === cur ? 'page-dot-on' : ''} cursor-pointer"></button>`).join('')}
         </div>` : ''}
     </div>
   `;

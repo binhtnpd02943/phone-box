@@ -5,6 +5,23 @@ import { TOKEN, api } from '../core/api.js';
 import { fmtCountdown } from '../core/time.js';
 import { REAL_ICONS } from '../assets/icons.js';
 import { renderClaudePace, renderDualPace } from '../widgets/pace.js';
+import { flashHud } from '../widgets/hud.js';
+import { renderStage } from './stage.js';
+
+export function inspectClaude(on) {
+  state.claudeInspect = on;
+  renderStage(false);
+}
+
+export function cycleClaudeAccount() {
+  state.activeClaudeIdx = (state.activeClaudeIdx + 1) % state.claudeAccounts.length;
+  renderStage(false);
+}
+
+export function switchClaudeAccount() {
+  cycleClaudeAccount();
+  flashHud('Switched Claude account', '#d96b45', 'claude');
+}
 
 function miniRing(pctLeft, gated) {
   const r = 8.5;
@@ -72,7 +89,7 @@ export function renderQuotaView(animate) {
           <img src="${REAL_ICONS.claude}" class="w-[20px] h-[20px] rounded-[5px]" alt="" />
           <span class="text-xs font-semibold whitespace-nowrap">Account Details</span>
         </div>
-        <button onclick="state.claudeInspect=false;renderStage(false);" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-medium cursor-pointer">
+        <button data-action="inspectClaude" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-medium cursor-pointer">
           Back
         </button>
       </div>
@@ -101,10 +118,10 @@ export function renderQuotaView(animate) {
             <span class="text-xs font-semibold whitespace-nowrap">${cl.plan}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button onclick="state.claudeInspect=true;renderStage(false);" class="px-1.5 py-0.5 rounded-[5px] hw-row text-xs font-medium cursor-pointer">
+            <button data-action="inspectClaude" data-inspect="1" class="px-1.5 py-0.5 rounded-[5px] hw-row text-xs font-medium cursor-pointer">
               Info
             </button>
-            <button onclick="state.activeClaudeIdx=(state.activeClaudeIdx+1)%state.claudeAccounts.length;renderStage(false);flashHud('Switched Claude account', '#d96b45', 'claude');" class="px-1.5 py-0.5 rounded-[5px] hw-row text-xs font-mono cursor-pointer">
+            <button data-action="switchClaudeAccount" class="px-1.5 py-0.5 rounded-[5px] hw-row text-xs font-mono cursor-pointer">
               ${state.activeClaudeIdx + 1}/${state.claudeAccounts.length}
             </button>
           </div>

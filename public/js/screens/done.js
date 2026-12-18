@@ -13,6 +13,17 @@ export function triggerDone() {
   if (state.cliDone) flashHud('Claude Code finished · phone-box', '#10b981', 'claude');
 }
 
+export function dismissDone() {
+  state.cliDone = false;
+  renderConsole();
+  renderStage(false);
+}
+
+export function showDoneOnMac() {
+  dismissDone();
+  flashHud('iTerm2 · Frontmost', '#22c55e', 'iterm');
+}
+
 export function renderDoneView() {
   return `
     <div class="key-cascade flex-1 hw-card rounded-[15px] p-3.5 flex flex-col justify-between" style="border-color: #10b981">
@@ -30,10 +41,10 @@ export function renderDoneView() {
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5 pt-2">
-        <button onclick="state.cliDone=false;renderConsole();renderStage(false);" class="h-[48px] rounded-[12px] hw-row font-semibold text-sm cursor-pointer">
+        <button data-action="dismissDone" class="h-[48px] rounded-[12px] hw-row font-semibold text-sm cursor-pointer">
           Dismiss
         </button>
-        <button onclick="state.cliDone=false;renderConsole();renderStage(false);flashHud('iTerm2 · Frontmost', '#22c55e', 'iterm');" class="h-[48px] rounded-[12px] bg-[#10b981] text-white font-semibold text-sm shadow cursor-pointer">
+        <button data-action="showDoneOnMac" class="h-[48px] rounded-[12px] bg-[#10b981] text-white font-semibold text-sm shadow cursor-pointer">
           Show on Mac
         </button>
       </div>

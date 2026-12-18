@@ -74,7 +74,7 @@ export function renderClaudePace(cl, accounts, anim) {
     ? `<span class="pace-live err" title="${esc(cl.error)}">${esc(cl.error)}</span>`
     : `<span class="pace-live">CLI</span>`;
   const switcher = accounts > 1
-    ? `<button class="pace-chip" onclick="state.activeClaudeIdx=(state.activeClaudeIdx+1)%state.claudeAccounts.length;renderStage(false);">${state.activeClaudeIdx + 1}/${accounts}</button>` : '';
+    ? `<button class="pace-chip" data-action="cycleClaudeAccount">${state.activeClaudeIdx + 1}/${accounts}</button>` : '';
   return `
     <div class="pace">
       <section class="${anim} bento-tile pace-sess">
@@ -186,7 +186,7 @@ export function renderDualPace(ag, cl, accounts, anim) {
     <div class="pace-end"><span class="pace-live">Live</span></div>`;
 
   const switcher = accounts > 1
-    ? `<button class="pace-chip" onclick="state.activeClaudeIdx=(state.activeClaudeIdx+1)%state.claudeAccounts.length;renderStage(false);">${state.activeClaudeIdx + 1}/${accounts}</button>` : '';
+    ? `<button class="pace-chip" data-action="cycleClaudeAccount">${state.activeClaudeIdx + 1}/${accounts}</button>` : '';
   const status = cl.error ? `<span class="pace-live err" title="${esc(cl.error)}">${esc(cl.error)}</span>` : `<span class="pace-live">CLI</span>`;
   const clHead = `<img src="${REAL_ICONS.claude}" alt="" /><b>${esc(cl.plan)}</b><div class="pace-end">${status}${switcher}</div>`;
   const clRows = [

@@ -60,18 +60,18 @@ export function renderStandbyStage(animate) {
   const topBar = `
     <div class="flex items-center justify-between gap-2 shrink-0 pb-1">
       <div class="inline-flex p-0.5 rounded-full hw-card text-xs font-medium">
-        <button onclick="setStandbyFace('flip')" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='flip' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='flip'?'color:var(--ink-2)':''}">
+        <button data-action="setStandbyFace" data-face="flip" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='flip' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='flip'?'color:var(--ink-2)':''}">
           Flip Clock
         </button>
-        <button onclick="setStandbyFace('chrono')" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='chrono' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='chrono'?'color:var(--ink-2)':''}">
+        <button data-action="setStandbyFace" data-face="chrono" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='chrono' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='chrono'?'color:var(--ink-2)':''}">
           Braun + Focus
         </button>
-        <button onclick="setStandbyFace('vinyl')" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='vinyl' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='vinyl'?'color:var(--ink-2)':''}">
+        <button data-action="setStandbyFace" data-face="vinyl" class="px-2.5 py-0.5 rounded-full cursor-pointer transition-all whitespace-nowrap ${state.standbyFace==='vinyl' ? 'bg-[#f97316] text-white' : ''}" style="${state.standbyFace!=='vinyl'?'color:var(--ink-2)':''}">
           Vinyl
         </button>
       </div>
 
-      <button onclick="toggleStandbyNight()" class="px-2.5 py-0.5 rounded-full hw-card text-xs font-mono cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+      <button data-action="toggleStandbyNight" class="px-2.5 py-0.5 rounded-full hw-card text-xs font-mono cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
         <span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>
         <span>${state.standbyNight ? 'Daylight' : 'Night Red'}</span>
       </button>
@@ -170,16 +170,16 @@ export function renderStandbyStage(animate) {
                 <div class="text-xs font-semibold truncate">Deep Work</div>
               </div>
               <div class="flex items-center gap-1 mt-1">
-                <button onclick="setPomoPreset(25)" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-mono cursor-pointer ${state.pomoTotal===1500?'font-bold text-[#f97316]':''}">25m</button>
-                <button onclick="setPomoPreset(50)" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-mono cursor-pointer ${state.pomoTotal===3000?'font-bold text-[#f97316]':''}">50m</button>
+                <button data-action="setPomoPreset" data-min="25" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-mono cursor-pointer ${state.pomoTotal===1500?'font-bold text-[#f97316]':''}">25m</button>
+                <button data-action="setPomoPreset" data-min="50" class="px-2 py-0.5 rounded-[6px] hw-row text-xs font-mono cursor-pointer ${state.pomoTotal===3000?'font-bold text-[#f97316]':''}">50m</button>
               </div>
             </div>
 
             <div class="space-y-1.5">
-              <button onclick="togglePomodoro()" class="w-full h-[32px] rounded-[9px] bg-[#f97316] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98]">
+              <button data-action="togglePomodoro" class="w-full h-[32px] rounded-[9px] bg-[#f97316] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98]">
                 ${state.pomoRunning ? 'Pause' : 'Start'}
               </button>
-              <button onclick="setPomoPreset(state.pomoTotal/60)" class="w-full h-[26px] rounded-[8px] hw-row text-xs font-medium cursor-pointer">
+              <button data-action="resetPomo" class="w-full h-[26px] rounded-[8px] hw-row text-xs font-medium cursor-pointer">
                 Reset
               </button>
             </div>
@@ -211,9 +211,9 @@ export function renderStandbyStage(animate) {
             </div>
           </div>
           <div class="mt-2 flex items-center justify-center gap-8">
-            <button onclick="nextTrack(-1)" aria-label="Previous track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-            <button onclick="toggleMedia()" aria-label="${playing ? 'Pause' : 'Play'}" class="w-[54px] h-[54px] rounded-full bg-white text-[#0b0b0d] flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer">${playing ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>' : '<svg class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>'}</button>
-            <button onclick="nextTrack(1)" aria-label="Next track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+            <button data-action="nextTrack" data-step="-1" aria-label="Previous track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button data-action="toggleMedia" aria-label="${playing ? 'Pause' : 'Play'}" class="w-[54px] h-[54px] rounded-full bg-white text-[#0b0b0d] flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer">${playing ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>' : '<svg class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>'}</button>
+            <button data-action="nextTrack" data-step="1" aria-label="Next track" class="w-11 h-11 flex items-center justify-center text-white/85 active:scale-90 transition cursor-pointer"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
           </div>
         </div>
       </div>

@@ -28,6 +28,11 @@ export function onKeyLeave(el) {
   el.style.setProperty('--gy', '22%');
 }
 
+// reads the load at tap time, unlike the bento tile's message baked in at render
+export function flashCpuLoad() {
+  flashHud('Apple Silicon Load: ' + state.cpuLoad + '%', '#0ea5e9');
+}
+
 export function fireSheen(btnId) {
   const el = document.getElementById(btnId);
   if (!el) return;
@@ -65,7 +70,7 @@ export function tapApp(id) {
 export function renderSystemStrip() {
   return `
     <div class="system-strip h-[58px] rounded-[13px] grid grid-cols-4 overflow-hidden shrink-0">
-      <button onclick="flashHud('LAN ${state.ip || 'unknown'}', '#10b981')" class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-pointer" style="border-right: 1px solid var(--strip-divider)">
+      <button data-action="flashHud" data-msg="LAN ${esc(state.ip || 'unknown')}" data-color="#10b981" class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-pointer" style="border-right: 1px solid var(--strip-divider)">
         <div class="flex items-center justify-between text-xs whitespace-nowrap">
           <span class="font-medium" style="color: var(--ink-2)">Network</span>
           <span class="font-mono text-xs" style="color: var(--ink-3)">${state.ms == null ? 'offline' : state.ms + ' ms'}</span>
@@ -81,7 +86,7 @@ export function renderSystemStrip() {
         </div>
       </button>
 
-      <button onclick="flashHud('Apple Silicon Load: '+state.cpuLoad+'%', '#0ea5e9')" class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-pointer" style="border-right: 1px solid var(--strip-divider)">
+      <button data-action="flashCpuLoad" class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-pointer" style="border-right: 1px solid var(--strip-divider)">
         <div class="flex items-center justify-between text-xs whitespace-nowrap">
           <span class="font-medium" style="color: var(--ink-2)">System</span>
           <span class="font-mono text-xs" style="color: ${THERMAL[state.thermal]?.[1] || '#10b981'}">${THERMAL[state.thermal]?.[0] || 'Cool'}</span>
@@ -97,7 +102,7 @@ export function renderSystemStrip() {
         </div>
       </button>
 
-      <div onpointerdown="startScrub(event,'vol',this)" onpointermove="moveScrub(event)" onpointerup="endScrub()" onpointercancel="endScrub()"
+      <div data-scrub="vol" data-on-pointerdown="startScrub" data-on-pointermove="moveScrub" data-on-pointerup="endScrub" data-on-pointercancel="endScrub"
         class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-ew-resize" style="border-right: 1px solid var(--strip-divider)">
         <div class="flex items-center justify-between text-xs whitespace-nowrap">
           <span class="font-medium truncate" style="color: var(--ink-2)">${outShort()}</span>
@@ -114,7 +119,7 @@ export function renderSystemStrip() {
         </div>
       </div>
 
-      <div onpointerdown="startScrub(event,'bri',this)" onpointermove="moveScrub(event)" onpointerup="endScrub()" onpointercancel="endScrub()"
+      <div data-scrub="bri" data-on-pointerdown="startScrub" data-on-pointermove="moveScrub" data-on-pointerup="endScrub" data-on-pointercancel="endScrub"
         class="strip-cell px-2.5 py-1.5 flex flex-col justify-between text-left cursor-ew-resize">
         <div class="flex items-center justify-between text-xs whitespace-nowrap">
           <span class="font-medium" style="color: var(--ink-2)">Display</span>
@@ -140,7 +145,7 @@ function appIconHtml(app) {
   const src = TOKEN && !app.tile ? `/icons/${encodeURIComponent(app.id)}.png?v=2` : REAL_ICONS[app.id];
   if (!src) return placeholderTile(app.tile ? app : { ...app, tile: [app.glow, '#111114', app.name[0]] });
   // an app missing from the Mac has no icon; leave the key dark rather than a broken image
-  return `<img src="${src}" alt="${esc(app.name)}" onerror="this.remove()" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;
+  return `<img src="${src}" alt="${esc(app.name)}" data-on-error="removeSelf" class="w-full h-full object-cover pointer-events-none block" draggable="false" />`;
 }
 
 export function renderAppsView(animate) {
@@ -151,11 +156,11 @@ export function renderAppsView(animate) {
           return `
             <button
               id="sock-${app.id}"
-              onclick="tapApp('${app.id}')"
-              onpointermove="onKeyMove(event, this)"
-              onpointerleave="onKeyLeave(this)"
-              onpointerdown="this.classList.add('is-pressing')"
-              onpointerup="this.classList.remove('is-pressing')"
+              data-action="tapApp" data-id="${app.id}"
+              data-on-pointermove="onKeyMove"
+              data-on-pointerleave="onKeyLeave"
+              data-on-pointerdown="pressKey"
+              data-on-pointerup="releaseKey"
               aria-label="${app.name}"
               style="--app-glow: ${app.glow}; --app-glow-soft: ${app.glowSoft}; animation-delay: ${i * 25}ms"
               class="${animate ? 'key-cascade' : ''} lcd-socket ${isFront ? 'lcd-socket-front' : ''} cursor-pointer">

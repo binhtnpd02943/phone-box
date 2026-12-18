@@ -78,9 +78,9 @@ function permissionPane(c) {
     ? `Do you want to ${isWrite ? 'create' : 'make this edit to'} <b>${esc(baseName(c.detail))}</b>?`
     : 'Do you want to proceed?';
   const opts = [
-    { n: 1, label: 'Yes', run: "answerPrompt('allow')" },
-    ...(c.always ? [{ n: 2, label: esc(c.always), run: "answerPrompt('allow', true)" }] : []),
-    { label: 'No', run: "answerPrompt('deny')", no: true },
+    { n: 1, label: 'Yes', decision: 'allow' },
+    ...(c.always ? [{ n: 2, label: esc(c.always), decision: 'allow', always: true }] : []),
+    { label: 'No', decision: 'deny', no: true },
   ].map((o, i) => ({ ...o, n: i + 1 }));
   // a destructive command starts on "No", like a careful default
   const selected = danger ? opts.length - 1 : 0;
@@ -89,10 +89,10 @@ function permissionPane(c) {
       <div class="tm-box"><div class="tm-head"><b>${title}</b><span class="tm-tag ${c.risk}">${RISK_LABEL[c.risk] || ''}</span></div>${body}</div>
       <div class="tm-ask">${ask}</div>
       <div class="tm-list">${opts.map((o, i) => `
-        <button class="tm-it ${i === selected ? 'sel' : ''} ${o.no ? 'no' : ''}" onclick="${o.run}">
+        <button class="tm-it ${i === selected ? 'sel' : ''} ${o.no ? 'no' : ''}" data-action="answerPrompt" data-decision="${o.decision}"${o.always ? ' data-always="1"' : ''}>
           <span class="c">${i === selected ? '❯' : ''}</span><span class="n">${o.n}.</span><span class="t">${o.label}</span></button>`).join('')}
       </div>
-      <div class="tm-foot"><span>Tap to choose</span><button onclick="answerPrompt('mac')">Answer on Mac ↗</button></div>
+      <div class="tm-foot"><span>Tap to choose</span><button data-action="answerPrompt" data-decision="mac">Answer on Mac ↗</button></div>
     </div>`;
 }
 
@@ -109,10 +109,10 @@ function questionPane(c) {
   const qs = questionState(c);
   const n = c.questions.length;
   const tabs = c.questions.map((q, i) =>
-    `<span class="tab ${i === qs.tab ? 'cur' : ''}" onclick="qTab(${i})">${answerText(q, qs.picks) ? '☒' : '☐'} ${esc(q.header || `Q${i + 1}`)}</span>`).join('');
-  const head = `<div class="tm-tabs"><span class="ar" onclick="qTab(${Math.max(0, qs.tab - 1)})">←</span>${tabs}
-    <span class="tab ${qs.tab === n ? 'cur' : 'dim'}" onclick="qTab(${n})">✔ Submit</span><span class="ar" onclick="qTab(${Math.min(n, qs.tab + 1)})">→</span></div>`;
-  const foot = next => `<div class="tm-foot"><span>Tap to choose${next ? ` · <button class="go" onclick="qTab(${qs.tab + 1})">Next →</button>` : ''}</span><button onclick="answerPrompt('mac')">Answer on Mac ↗</button></div>`;
+    `<span class="tab ${i === qs.tab ? 'cur' : ''}" data-action="qTab" data-tab="${i}">${answerText(q, qs.picks) ? '☒' : '☐'} ${esc(q.header || `Q${i + 1}`)}</span>`).join('');
+  const head = `<div class="tm-tabs"><span class="ar" data-action="qTab" data-tab="${Math.max(0, qs.tab - 1)}">←</span>${tabs}
+    <span class="tab ${qs.tab === n ? 'cur' : 'dim'}" data-action="qTab" data-tab="${n}">✔ Submit</span><span class="ar" data-action="qTab" data-tab="${Math.min(n, qs.tab + 1)}">→</span></div>`;
+  const foot = next => `<div class="tm-foot"><span>Tap to choose${next ? ` · <button class="go" data-action="qTab" data-tab="${qs.tab + 1}">Next →</button>` : ''}</span><button data-action="answerPrompt" data-decision="mac">Answer on Mac ↗</button></div>`;
 
   if (qs.tab >= n) {
     const answered = c.questions.filter(q => answerText(q, qs.picks));
@@ -122,15 +122,15 @@ function questionPane(c) {
       ${answered.length < n ? '<div class="tm-warn">⚠ You have not answered all questions</div>' : ''}
       <div class="tm-ask" style="color:var(--dim)">Ready to submit your answers?</div>
       <div class="tm-list">
-        <button class="tm-it ${answered.length ? 'sel' : 'off'}" onclick="${answered.length ? 'qSubmit()' : ''}"><span class="c">${answered.length ? '❯' : ''}</span><span class="n">1.</span><span class="t">Submit answers</span></button>
-        <button class="tm-it" onclick="answerPrompt('deny')"><span class="c"></span><span class="n">2.</span><span class="t">Cancel</span></button>
+        <button class="tm-it ${answered.length ? 'sel' : 'off'}" ${answered.length ? 'data-action="qSubmit"' : ''}><span class="c">${answered.length ? '❯' : ''}</span><span class="n">1.</span><span class="t">Submit answers</span></button>
+        <button class="tm-it" data-action="answerPrompt" data-decision="deny"><span class="c"></span><span class="n">2.</span><span class="t">Cancel</span></button>
       </div>${foot(false)}</div>`;
   }
   const q = c.questions[qs.tab];
   const picked = qs.picks[q.question] || [];
   const rows = q.options.map((o, i) => {
     const on = picked.includes(o.label);
-    return `<button class="tm-it ${on ? 'sel' : ''}" onclick="qPick(${i})"><span class="c">${on ? '❯' : ''}</span><span class="n">${i + 1}.</span>
+    return `<button class="tm-it ${on ? 'sel' : ''}" data-action="qPick" data-pick="${i}"><span class="c">${on ? '❯' : ''}</span><span class="n">${i + 1}.</span>
       <span class="t">${q.multiSelect ? (on ? '[✔] ' : '[ ] ') : ''}${esc(o.label)}</span>${o.description ? `<span class="d">${esc(o.description)}</span>` : ''}</button>`;
   }).join('');
   return `<div class="tm">${head}<h4>${esc(q.question)}</h4>
