@@ -445,6 +445,8 @@
     html.kiosk:has(.standby-night), html.kiosk:has(.standby-night) body { background: #000; }
     html.kiosk #demo-bar, html.kiosk #spec-footer, html.kiosk #fake-notch, html.kiosk #fake-home,
     html.kiosk #device-host > .absolute { display: none !important; }
+    /* fitKiosk runs once the module graph has loaded; until it sets the transform the deck would flash unscaled */
+    html.kiosk #device-host:not([style*="transform"]) { visibility: hidden; }
     html.kiosk #device-host { position: fixed; top: 0; left: 0; margin: 0; padding: 0 !important; transform-origin: 0 0; }
     html.kiosk .chassis-outer { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
     html.kiosk #glass-root { border-radius: 0 !important; box-shadow: none !important; }

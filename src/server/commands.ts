@@ -36,6 +36,9 @@ export function parseBattery(q: URLSearchParams): Battery | null {
 }
 
 /** Validates an untrusted command body against the deck config. */
+// the viewport string is logged, so strip it to a safe charset and length
+export const cleanVp = (v: string) => v.replace(/[^\w@.,:\- x]/g, '').slice(0, 200);
+
 export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   const c = obj(raw);
   if (c.type === COMMAND.APP && cfg.apps.some(a => a.id === c.id)) return { type: COMMAND.APP, id: c.id as string };
@@ -48,6 +51,6 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
     return { type: COMMAND.PROMPT, id: c.id, answer: { decision: c.decision as Decision, ...(c.always === true ? { always: true } : {}), ...(answers ? { answers } : {}) } };
   }
   if (c.type === COMMAND.MEDIA && Object.values(MEDIA_CMD).includes(c.cmd as MediaCmd)) return { type: COMMAND.MEDIA, cmd: c.cmd as MediaCmd };
-  if (c.type === COMMAND.VP && typeof c.value === 'string') return { type: COMMAND.VP, value: c.value.replace(/[^\w@.,:\- x]/g, '').slice(0, 200) };
+  if (c.type === COMMAND.VP && typeof c.value === 'string') return { type: COMMAND.VP, value: cleanVp(c.value) };
   return null;
 }

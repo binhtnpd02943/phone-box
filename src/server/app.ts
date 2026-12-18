@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {
-  ANTIGRAVITY_POLL_MS, APPROVAL_TIMEOUT_MS, BATTERY_FILE, CLAUDE_POLL_MS, DEFAULT_POLL_MS, ICON_DIR, LOOPBACK,
+  ANTIGRAVITY_POLL_MS, APPROVAL_TIMEOUT_MS, BATTERY_FILE, CLAUDE_POLL_MS, DEFAULT_POLL_MS, ICON_DIR, LOOPBACK, SHORTCUTS_DIR,
   MAX_BODY, MAX_HOOK_BODY, PUBLIC_DIR, SSE_PING_MS, SSE_RETRY_MS, WEATHER_POLL_MS, WEATHER_TIMEOUT_MS, WEATHER_URL,
 } from './constants.ts';
 import { ApprovalQueue, hookOutput } from './approvals/queue.ts';
@@ -11,7 +11,7 @@ import { DECISION } from './approvals/types.ts';
 import { AntigravityReader } from './quota/antigravity.ts';
 import { ClaudeReader } from './quota/claude.ts';
 import { MacBridge, type MacState } from './mac/bridge.ts';
-import { COMMAND, parseBattery, parseCmd, type Battery, type Cmd } from './commands.ts';
+import { COMMAND, cleanVp, parseBattery, parseCmd, type Battery, type Cmd } from './commands.ts';
 import { tokenMatches, type DeckConfig } from './config.ts';
 import { createStaticServer } from './static.ts';
 
@@ -207,7 +207,7 @@ export function createCockpit(opts: {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
         res.write(`retry: ${SSE_RETRY_MS}\n\n`);
         clients.add(res);
-        const vp = (url.searchParams.get('vp') ?? '').replace(/[^\w@.,:\- x]/g, '').slice(0, 200);
+        const vp = cleanVp(url.searchParams.get('vp') ?? '');
         const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}${vp ? ` [${vp}]` : ''}`;
         console.log(`[link] connected ${who}`);
         req.on('close', () => { clients.delete(res); console.log(`[link] disconnected ${who}`); });
@@ -235,7 +235,7 @@ export function createCockpit(opts: {
       // the signed battery shortcuts (made on the Mac, they carry the token), for the setup page's "add" buttons
       const sc = url.pathname.match(/^\/api\/shortcut\/(charging|unplugged)$/);
       if (req.method === 'GET' && sc) {
-        const file = path.resolve('data/shortcuts', `${sc[1]}.shortcut`);
+        const file = path.resolve(SHORTCUTS_DIR, `${sc[1]}.shortcut`);
         if (!fs.existsSync(file)) return json(res, 404, { ok: false, message: 'Shortcut not built yet' });
         const name = sc[1] === 'charging' ? 'PhoneBox sac' : 'PhoneBox rut sac';
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}.shortcut"`, 'Cache-Control': 'no-store' });

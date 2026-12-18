@@ -16,7 +16,7 @@ export const state = {
   activeClaudeIdx: 0,
   cpuLoad: 14,
   macVol: 72,
-  macBri: 80,
+  macBri: null,
   micMuted: false,
   camOn: true,
 
@@ -148,16 +148,22 @@ export const state = {
       fableUsed: 15,
       fableReset: 'Mon, Dec 21 · 9:00 AM'
     }
-  ]
+  ],
+
+  ip: '',
+  ms: null,
+  thermal: 0,
+  outName: 'Audio',
+  prompts: [],
+  media: null,
+  tempC: null,
+  agenda: [{ title: 'Sprint Sync', time: '10:00', accent: true }, { title: 'Techzen Review', time: '14:30' }]
 };
 
 // the Mac's IANA zone from /api/config; undefined (the phone's own zone) until then
 export const macTz = { value: undefined };
 // the daemon build this page was served by, from the SSE `build` event; a different one means reload
 export const pageBuild = { value: null };
-
-Object.assign(state, { ip: '', ms: null, thermal: 0, outName: 'Audio', macBri: null, prompts: [], media: null, tempC: null,
-  agenda: [{ title: 'Sprint Sync', time: '10:00', accent: true }, { title: 'Techzen Review', time: '14:30' }] });
 
 export function ipShort() { return state.ip ? '.' + state.ip.split('.').slice(-2).join('.') : '–'; }
 export function outShort() {

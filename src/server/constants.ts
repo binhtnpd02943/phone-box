@@ -53,11 +53,12 @@ export const MIME: Record<string, string> = {
   '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 };
 
-// relative to the working directory; callers path.resolve them
+// relative to the working directory (the daemon runs from the repo root under launchd); the helper paths are used as-is, the rest are path.resolve'd by callers
 export const DECK_CONFIG_FILE = 'config/deck.json';
 export const TOKEN_FILE = 'data/token';
 export const BATTERY_FILE = 'data/battery.json';
 export const ICON_DIR = 'data/icons';
+export const SHORTCUTS_DIR = 'data/shortcuts';
 export const PUBLIC_DIR = 'public';
 export const HELPER_BIN = 'bin/mac-helper';
 export const HELPER_SRC = 'src/server/mac/helper.swift';
