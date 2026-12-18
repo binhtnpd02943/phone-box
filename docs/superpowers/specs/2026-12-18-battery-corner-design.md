@@ -90,3 +90,18 @@ desk all day, and the user cannot tell how much charge it has, or whether the ca
 - Exact pixel sizes, within what the mock shows.
 - Where the small battery-render helper lives: a new `public/battery.js`, loaded like `pace.js`.
 - Unit tests for the pure parts: colour by state, warning thresholds and re-arming, and the estimate formatting.
+
+## Change on 2026-12-18: the source is iOS Shortcuts, not the native app
+
+Xcode 27 cannot pair with or deploy to the iOS 16 iPhone X; the native shell was never actually installed, and the phone runs
+the Safari home-screen app. The user chose approach 3.
+
+- Two iPhone shortcuts ("PhoneBox sạc", "PhoneBox rút sạc") run Get Battery Level → Get Contents of URL
+  `GET /api/battery?t=<token>&state=charging|unplugged&level=<n>`.
+- Personal automations run them on charger connect/disconnect and on battery level crossing marks (e.g. 50/20/10 down,
+  50/80/95 up).
+- The daemon validates the report, keeps the last one, broadcasts SSE `battery`, and replays it to each new page. The page
+  feeds it to the same `pbBattery`.
+- The Mac is not signed into iCloud, so shortcuts cannot be signed and sent. Setup is a page, `/battery-setup.html?t=…`,
+  opened on the iPhone from a QR code, with copy buttons for both links.
+- The level is 1% exact, but it only updates at the chosen triggers.

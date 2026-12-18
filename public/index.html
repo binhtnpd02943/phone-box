@@ -2020,6 +2020,7 @@
       es.addEventListener('state', e => applyMac(JSON.parse(e.data)));
       es.addEventListener('prompts', e => applyPrompts(JSON.parse(e.data)));
       es.addEventListener('quota', e => applyQuota(JSON.parse(e.data)));
+      es.addEventListener('battery', e => pbBattery(JSON.parse(e.data)));
       es.addEventListener('toast', e => { const t = JSON.parse(e.data); flashHud(t.message, t.ok ? '#10b981' : '#ef4444'); });
       es.onopen = () => { if (wasDown) flashHud('Mac connected', '#10b981'); wasDown = false; };
       es.onerror = () => { if (!wasDown) flashHud('Reconnecting to Mac…', '#f59e0b'); wasDown = true; };

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pin iPhone cho PhoneBox</title>
+<!-- One-time setup, opened on the iPhone by scanning a QR on the Mac. The token comes from this page's own ?t=. -->
+<style>
+  :root { --bg: #eceff4; --tile: #fff; --ink-1: #0f172a; --ink-2: #475569; --ink-3: #64748b; --line: rgba(15, 23, 42, .08); --go: #10b981; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #060608; --tile: #1c1c1f; --ink-1: #f5f5f7; --ink-2: #c7c7cc; --ink-3: #8e8e93; --line: rgba(255, 255, 255, .1); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: max(20px, env(safe-area-inset-top)) 16px 40px; background: var(--bg); color: var(--ink-1);
+    font: 16px/1.45 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 6px; }
+  .lead { color: var(--ink-2); margin: 0 0 22px; }
+  section { background: var(--tile); border: 1px solid var(--line); border-radius: 18px; padding: 16px 16px 18px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  ol { margin: 0; padding-left: 22px; } li { margin: 6px 0; } li b { font-weight: 600; }
+  .url { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-3); word-break: break-all; margin: 10px 0; }
+  button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--ink-1); color: var(--bg);
+    font: 600 16px -apple-system, system-ui; cursor: pointer; }
+  button.done { background: var(--go); color: #fff; }
+  .note { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; } td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 12px; }
+</style>
+</head>
+<body>
+<h1>Pin iPhone trên deck</h1>
+<p class="lead">Làm một lần. Hai phím tắt gửi mức pin sang Mac, các tự động hoá chạy chúng khi cắm, rút sạc hoặc pin qua một mốc.</p>
+
+<section>
+  <h2>1 · Phím tắt "PhoneBox sạc"</h2>
+  <ol>
+    <li>Mở app <b>Phím tắt</b>, bấm <b>+</b>.</li>
+    <li>Thêm tác vụ <b>Lấy mức pin</b> (Get Battery Level).</li>
+    <li>Thêm tác vụ <b>Nhận nội dung của URL</b> (Get Contents of URL).</li>
+    <li>Bấm nút dưới đây, rồi chạm ô URL và chọn <b>Dán</b>.</li>
+    <li>Đặt con trỏ ở cuối link, chọn biến <b>Mức pin</b> trên thanh gợi ý phía trên bàn phím.</li>
+    <li>Đặt tên phím tắt là <b>PhoneBox sạc</b>.</li>
+  </ol>
+  <div class="url" id="u-charging"></div>
+  <button data-copy="u-charging">Sao chép link "sạc"</button>
+</section>
+
+<section>
+  <h2>2 · Phím tắt "PhoneBox rút sạc"</h2>
+  <p class="note" style="margin-top:0">Giống hệt bước 1, chỉ khác link. Đặt tên <b>PhoneBox rút sạc</b>.</p>
+  <div class="url" id="u-unplugged"></div>
+  <button data-copy="u-unplugged">Sao chép link "rút sạc"</button>
+</section>
+
+<section>
+  <h2>3 · Tự động hoá</h2>
+  <p class="note" style="margin-top:0">Phím tắt → tab <b>Tự động hoá</b> → <b>Tạo mục tự động hoá cá nhân</b>. Mỗi dòng một mục, và tắt <b>Hỏi trước khi chạy</b>.</p>
+  <table>
+    <tr><td>Bộ sạc · Được kết nối</td><td>PhoneBox sạc</td></tr>
+    <tr><td>Bộ sạc · Bị ngắt kết nối</td><td>PhoneBox rút sạc</td></tr>
+    <tr><td>Mức pin · Giảm xuống dưới 50%, 20%, 10%</td><td>PhoneBox rút sạc</td></tr>
+    <tr><td>Mức pin · Tăng lên trên 50%, 80%, 95%</td><td>PhoneBox sạc</td></tr>
+  </table>
+  <p class="note">Càng nhiều mốc, số trên deck càng sát. Thêm mốc nào tuỳ bạn.</p>
+</section>
+
+<script>
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const link = state => `${location.origin}/api/battery?t=${encodeURIComponent(token)}&state=${state}&level=`;
+  for (const s of ['charging', 'unplugged']) document.getElementById('u-' + s).textContent = link(s);
+  // http on the LAN is not a secure context, so navigator.clipboard is missing: fall back to a selected textarea
+  function copy(text) {
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+    const t = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); t.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+  }
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const label = b.textContent;
+    copy(document.getElementById(b.dataset.copy).textContent)
+      .then(() => { b.textContent = 'Đã sao chép'; b.classList.add('done'); })
+      .catch(() => { b.textContent = 'Không sao chép được: giữ tay lên link để chép'; })
+      .finally(() => setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 2500));
+  }));
+</script>
+</body>
+</html>

@@ -62,6 +62,17 @@ function stringMap(v: unknown): Record<string, string> | null {
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
+export interface Battery { level: number; state: 'unplugged' | 'charging' | 'full' }
+const BATTERY_STATES = ['unplugged', 'charging', 'full'];
+
+/** An iOS Shortcuts report (`?level=78&state=charging`). The level may come as 0–100 or as a 0–1 fraction. */
+export function parseBattery(q: URLSearchParams): Battery | null {
+  const raw = Number(q.get('level')), state = q.get('state') ?? '';
+  if (!Number.isFinite(raw) || !BATTERY_STATES.includes(state)) return null;
+  const level = Math.round(raw > 0 && raw < 1 ? raw * 100 : raw);
+  return level >= 0 && level <= 100 ? { level, state: state as Battery['state'] } : null;
+}
+
 export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   if (!raw || typeof raw !== 'object') return null;
   const c = raw as Record<string, unknown>;
@@ -100,6 +111,7 @@ export function createCockpit(opts: {
   const send = (res: http.ServerResponse, event: string, data: unknown) =>
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const broadcast = (event: string, data: unknown) => clients.forEach(c => send(c, event, data));
+  let battery: Battery | null = null; // the iPhone's last Shortcuts report, replayed to each new page
 
   function patch(next: Partial<MacState>) {
     const changed = Object.fromEntries(
@@ -279,11 +291,20 @@ export function createCockpit(opts: {
         send(res, 'state', state);
         send(res, 'prompts', approvals.list());
         send(res, 'quota', quota());
+        if (battery) send(res, 'battery', battery);
         refreshAll();
         // first phone of the day: read quota now instead of waiting for the next tick
         if (Date.now() - (claude.last.updatedAt ?? 0) > CLAUDE_POLL_MS) pollClaude().catch(() => {});
         pollAntigravity().catch(() => {});
         return;
+      }
+      // GET so an iOS Shortcuts "Get Contents of URL" action can report with a plain link
+      if (req.method === 'GET' && url.pathname === '/api/battery') {
+        const b = parseBattery(url.searchParams);
+        if (!b) return json(res, 400, { ok: false, message: 'Need level (0-100) and state (unplugged, charging or full)' });
+        battery = b;
+        broadcast('battery', b);
+        return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/cmd') {
         const cmd = parseCmd(await readBody(req), cfg);

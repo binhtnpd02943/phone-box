@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createCockpit, parseCmd, tokenMatches, type DeckConfig } from '../src/server/index.ts';
+import { createCockpit, parseBattery, parseCmd, tokenMatches, type DeckConfig } from '../src/server/index.ts';
 import { MacBridge, type Runner } from '../src/server/mac.ts';
 import type { AntigravityReader, ClaudeReader } from '../src/server/quota.ts';
 
@@ -151,4 +151,15 @@ test('icons: a configured app gets its icon once, anything else is 404', async (
     assert.equal((await fetch(`${c.base}/icons/unknown.png`)).status, 404);
     assert.equal((await fetch(`${c.base}/icons/..%2Fsecret.png`)).status, 404);
   } finally { await c.close(); }
+});
+
+test('parseBattery: takes a Shortcuts report, rounds the level, and refuses anything else', () => {
+  const q = (s: string) => parseBattery(new URLSearchParams(s));
+  assert.deepEqual(q('level=78&state=unplugged'), { level: 78, state: 'unplugged' });
+  assert.deepEqual(q('level=0.64&state=charging'), { level: 64, state: 'charging' }); // Shortcuts may send a fraction
+  assert.deepEqual(q('level=100&state=full'), { level: 100, state: 'full' });
+  assert.equal(q('level=78'), null);
+  assert.equal(q('level=abc&state=charging'), null);
+  assert.equal(q('level=140&state=charging'), null);
+  assert.equal(q('level=50&state=<script>'), null);
 });
