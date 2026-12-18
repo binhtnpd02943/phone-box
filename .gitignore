@@ -7,3 +7,4 @@ bin/mac-helper
 ios/PhoneBox/Config.xcconfig
 ios/PhoneBox.xcodeproj/
 ios/build/
+.claude/worktrees/
