@@ -40,3 +40,10 @@ test('paceVerdict: a spent limit says Out with the refill time, not a run-out ti
   assert.equal(v.tone, 'hot');
   assert.match(v.html, /^Out /);
 });
+
+test('paceIn counts down in days and hours, then hours and minutes', () => {
+  const { paceIn } = ctx;
+  assert.equal(paceIn((32 * 60 + 5) * 6e4), 'in 1d 8h');
+  assert.equal(paceIn((3 * 60 + 58) * 6e4), 'in 3h 58m');
+  assert.equal(paceIn(12 * 6e4), 'in 12m');
+});

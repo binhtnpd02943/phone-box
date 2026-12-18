@@ -17,7 +17,13 @@ function pacePlan(used, resetsAt, len, now) {
 
 // times follow the Mac's zone (MAC_TZ from /api/config), not the phone's clock setting
 const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: globalThis.MAC_TZ });
-const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', timeZone: globalThis.MAC_TZ }) + ' ' + paceTime(t);
+// "Sat 19/12 18:00": a weekly reset needs its date, not just a weekday
+const paceDate = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: globalThis.MAC_TZ }).replace(',', '') + ' ' + paceTime(t);
+/** "in 1d 8h", "in 3h 58m", "in 12m" */
+function paceIn(ms) {
+  const m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? `in ${d}d ${h}h` : h ? `in ${h}h${m % 60 ? ` ${m % 60}m` : ''}` : `in ${m % 60}m`;
+}
 function paceCountdown(ms) {
   const s = Math.max(0, Math.floor(ms / 1e3));
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -42,23 +48,23 @@ function paceRails(used, p, n, labelled) {
 }
 
 function paceVerdict(p, used, short) {
-  const at = t => short ? paceDay(t) : paceTime(t);
   if (!p) return { tone: 'calm', html: `Not started${short ? '' : ' <em>· begins on your next prompt</em>'}` };
-  if (used >= 100) return { tone: 'hot', html: short ? 'Out' : `Out <em>· back ${at(p.end)}</em>` };
+  const weekly = p.end - p.start > PACE_D, when = t => weekly ? paceDate(t) : paceTime(t);
+  if (used >= 100) return { tone: 'hot', html: `Out <em>· back ${when(p.end)}</em>` };
   if (p.tone === 'hot') {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
-    return { tone: 'hot', html: `Runs out ${at(p.runsOutAt)}${short ? '' : ` <em>· ${Math.floor(m / 60)}h ${m % 60}m early</em>`}` };
+    return { tone: 'hot', html: `Runs out ${when(p.runsOutAt)}${short ? '' : ` <em>· ${Math.floor(m / 60)}h ${m % 60}m early</em>`}` };
   }
-  if (used === 0) return { tone: 'calm', html: short ? 'Unused' : `Unused <em>· resets ${at(p.end)}</em>` };
+  if (short) return { tone: p.tone, html: `${used === 0 ? 'Unused' : p.tone === 'warm' ? 'Tight' : 'On pace'} <em>· resets ${when(p.end)}</em>` };
   if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· ~${Math.round(p.projected)}% at reset</em>` };
-  return { tone: 'calm', html: `${short ? 'On pace' : 'Plenty of room'} <em>· ~${Math.round(p.projected)}% at reset</em>` };
+  return { tone: 'calm', html: `Plenty of room <em>· ~${Math.round(p.projected)}% at reset</em>` };
 }
 
 function paceWeek(used, resetsAt, name, now, anim, delay) {
   const p = pacePlan(used, resetsAt, PACE_WINDOWS.week, now), v = paceVerdict(p, used, true);
   return `
     <section class="${anim} bento-tile pace-wk" style="animation-delay:${delay}ms">
-      <div class="b-cap pace-cap">${esc(name)}<span>${p ? paceDay(p.end) : ''}</span></div>
+      <div class="b-cap pace-cap">${esc(name)}<span>${p ? paceIn(p.end - now) : ''}</span></div>
       <div class="b-thin pace-wk-num">${used}<small>%</small></div>
       <div class="pace-inst">${paceRails(used, p, 28, false)}</div>
       <div class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</div>
@@ -121,7 +127,7 @@ function paceRow({ label, used, resetsAt, gated, shown }, now) {
   const num = shown === 'left' ? 100 - used : used;
   return `
     <div class="pace-row">
-      <div class="pace-row-lbl">${esc(label)}${p ? `<span>${paceDay(p.end)}</span>` : ''}</div>
+      <div class="pace-row-lbl">${esc(label)}${p ? `<span>${paceIn(p.end - now)}</span>` : ''}</div>
       <div class="b-thin pace-row-num">${num}<small>%</small><span>${shown}</span></div>
       <div class="pace-inst">${paceRails(used, p, 30, false)}</div>
       <div class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</div>
