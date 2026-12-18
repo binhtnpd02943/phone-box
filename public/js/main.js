@@ -1344,7 +1344,6 @@ function fitKiosk() {
       const [dx, dy] = DRIFT[++drift % DRIFT.length];
       document.getElementById('glass-inner').style.transform = `translate(${dx}px, ${dy}px)`;
     }, OLED_SHIFT_MS);
-    document.documentElement.classList.add('kiosk');
     addEventListener('resize', fitKiosk);
     addEventListener('orientationchange', fitKiosk);
     window.visualViewport?.addEventListener('resize', fitKiosk);

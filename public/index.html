@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PhoneBox" />
   <title>PhoneBox</title>
+  <!-- kiosk layout from the first paint; the module boot comes later and would flash the desktop frame first -->
+  <script>if (new URLSearchParams(location.search).get('frame') !== '1') document.documentElement.classList.add('kiosk');</script>
   <!-- shortcut: Tailwind v3.4 play runtime vendored for offline LAN use; precompile to static CSS if first paint on A11 feels slow. -->
   <script src="/vendor/tailwind.js"></script>
   <link rel="stylesheet" href="/css/cockpit.css" />
