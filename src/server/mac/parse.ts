@@ -33,6 +33,9 @@ export function parseMedia(line: string): Media | null {
   return { player, playing: st === 'playing', title, artist: artist ?? '', album: album ?? '', pos: Number(pos) || 0, dur: Number(dur) || 0, art: art || null };
 }
 
+export const MEDIA_CMD = { TOGGLE: 'toggle', NEXT: 'next', PREV: 'prev' } as const;
+export type MediaCmd = (typeof MEDIA_CMD)[keyof typeof MEDIA_CMD];
+
 export const PLAYERS: Record<string, { name: string; durDivisor: number; art: string }> = {
   'com.spotify.client': { name: 'Spotify', durDivisor: 1000, art: 'artwork url of t' },
   'com.apple.Music': { name: 'Music', durDivisor: 1, art: '""' },

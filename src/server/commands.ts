@@ -1,12 +1,10 @@
 // The phone's command vocabulary: wire values, and validation of untrusted command bodies and battery reports.
 import { obj } from './lib/guards.ts';
-import { clampPct } from './mac/parse.ts';
+import { clampPct, MEDIA_CMD, type MediaCmd } from './mac/parse.ts';
 import { DECISION, type Answer, type Decision } from './approvals/types.ts';
 import type { DeckConfig } from './config.ts';
 
 export const COMMAND = { APP: 'app', ACTION: 'action', VOLUME: 'volume', BRIGHTNESS: 'brightness', PROMPT: 'prompt', MEDIA: 'media', VP: 'vp' } as const;
-export const MEDIA_CMD = { TOGGLE: 'toggle', NEXT: 'next', PREV: 'prev' } as const;
-export type MediaCmd = (typeof MEDIA_CMD)[keyof typeof MEDIA_CMD];
 export const BATTERY_STATE = { UNPLUGGED: 'unplugged', CHARGING: 'charging', FULL: 'full' } as const;
 export type BatteryState = (typeof BATTERY_STATE)[keyof typeof BATTERY_STATE];
 

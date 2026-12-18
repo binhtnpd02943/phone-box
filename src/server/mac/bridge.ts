@@ -7,8 +7,7 @@ import {
   DEFAULT_KILL_PORT, HELPER_BIN, HELPER_SRC, ICON_PX, ICON_TIMEOUT_MS, LATENCY_TIMEOUT_MS, RUN_TIMEOUT_MS,
   SCREENCAPTURE_TIMEOUT_MS, SHORTCUT_TIMEOUT_MS, SWIFTC_TIMEOUT_MS,
 } from '../constants.ts';
-import { MEDIA_CMD, type MediaCmd } from '../commands.ts';
-import { PLAYERS, clampPct, parseLsappinfo, parseMedia, parsePids, parseVolumeSettings, type Media } from './parse.ts';
+import { MEDIA_CMD, PLAYERS, clampPct, parseLsappinfo, parseMedia, parsePids, parseVolumeSettings, type Media, type MediaCmd } from './parse.ts';
 
 export type ExecResult = { ok: boolean; stdout: string; stderr: string };
 export type Runner = (cmd: string, args: string[], timeoutMs?: number) => Promise<ExecResult>;
