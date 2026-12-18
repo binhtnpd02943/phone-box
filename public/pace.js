@@ -47,7 +47,7 @@ function paceVerdict(p, used, short) {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
     return { tone: 'hot', html: `Runs out ~${short ? paceDay(p.runsOutAt) : paceTime(p.runsOutAt)} <em>${short ? '' : `· ${Math.floor(m / 60)}h ${m % 60}m before refill`}</em>` };
   }
-  if (used === 0) return { tone: 'calm', html: `Untouched <em>· full until ${paceDay(p.end)}</em>` };
+  if (used === 0) return { tone: 'calm', html: `Untouched <em>· until ${paceDay(p.end)}</em>` };
   if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· lands near ${Math.round(p.projected)}%</em>` };
   return { tone: 'calm', html: `${short ? 'On pace' : 'Plenty of room'} <em>· ~${Math.round(p.projected)}% by ${short ? paceDay(p.end) : paceTime(p.end)}</em>` };
 }
