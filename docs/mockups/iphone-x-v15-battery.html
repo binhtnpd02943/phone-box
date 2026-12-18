@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Battery corner</title>
+<style>
+  body { margin: 0; padding: 24px; background: #d9dde4; font: 14px -apple-system, system-ui, sans-serif; color: #1c1c22; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 28px 0 8px; }
+  p { margin: 0 0 12px; color: #555; max-width: 820px; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; }
+  figure { margin: 0; } figcaption { font-size: 12px; color: #555; margin-top: 6px; }
+  .phone { position: relative; width: 812px; height: 375px; border-radius: 40px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.25); background-size: 812px 375px; }
+  .light { background-image: url(img/v15-light.png); --rail: #f8f9fb; --ink: #1c1c22; --ink3: #8a8f98; --shell: rgba(15,23,42,.35); }
+  .dark  { background-image: url(img/v15-dark.png);  --rail: #0f0f13; --ink: #f2f2f5; --ink3: #8e8e93; --shell: rgba(255,255,255,.4); }
+  .zoom { transform: scale(2.4); transform-origin: 0 0; width: 812px; height: 375px; position: relative; }
+  .crop { width: 340px; height: 190px; overflow: hidden; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+
+  /* A: battery replaces the green dot under the clock in the rail */
+  .batt-a { position: absolute; left: 66px; top: 36px; width: 46px; height: 13px; background: var(--rail);
+    display: flex; align-items: center; justify-content: center; gap: 3px; }
+  /* B: tiny pill in the stage's top-right corner */
+  .batt-b { position: absolute; right: 52px; top: 10px; height: 16px; padding: 0 6px; border-radius: 8px;
+    background: var(--rail); display: flex; align-items: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .glyph { position: relative; width: 17px; height: 8px; border: 1.2px solid var(--shell); border-radius: 2.5px; box-sizing: border-box; padding: 1px; }
+  .glyph::after { content: ''; position: absolute; right: -3px; top: 2px; width: 1.5px; height: 3px; border-radius: 0 1px 1px 0; background: var(--shell); }
+  .glyph i { display: block; height: 100%; border-radius: 1px; background: var(--fill, var(--ink)); width: var(--lvl); }
+  .pct { font: 700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.2px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bolt { width: 7px; height: 9px; fill: #10b981; margin-left: -1px; }
+  .charging { --fill: #10b981; } .charging .pct { color: #10b981; }
+  .low { --fill: #ef4444; } .low .pct { color: #ef4444; }
+  .warn { --fill: #f59e0b; }
+  /* 1 · charging: a slow light sweep across the fill; stops at 100% */
+  .charging .glyph i { position: relative; overflow: hidden; }
+  .charging:not(.full) .glyph i::after { content: ''; position: absolute; inset: 0; width: 60%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: sweep 2.4s ease-in-out infinite; }
+  @keyframes sweep { from { transform: translateX(-120%); } to { transform: translateX(220%); } }
+  @media (prefers-reduced-motion: reduce) { .charging .glyph i::after { animation: none; display: none; } }
+  /* 2 · unplugged / low: the deck's own HUD island */
+  .hud { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+    padding: 4px 14px 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap;
+    background: rgba(255,255,255,.82); color: #1c1c22; border: 1px solid rgba(15,23,42,.08); backdrop-filter: blur(14px);
+    box-shadow: 0 12px 28px -6px rgba(0,0,0,.28); }
+  .dark .hud { background: rgba(28,28,32,.85); color: #f2f2f5; border-color: rgba(255,255,255,.1); }
+  .hud .glyph { transform: scale(1.1); } .hud b { font-weight: 600; }
+  /* 3 · tap: a small card grows out of the battery */
+  .peek { position: absolute; left: 62px; top: 54px; width: 168px; padding: 10px 12px 11px; border-radius: 14px; background: var(--rail);
+    box-shadow: 0 14px 32px -8px rgba(0,0,0,.35), 0 0 0 1px rgba(127,127,140,.14); color: var(--ink); }
+  .peek::before { content: ''; position: absolute; left: 22px; top: -5px; width: 10px; height: 10px; background: var(--rail); transform: rotate(45deg);
+    box-shadow: -1px -1px 0 rgba(127,127,140,.14); }
+  .peek .cap { font: 600 9px -apple-system, system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
+  .peek .num { font: 200 34px/1 -apple-system, system-ui; letter-spacing: -1px; margin: 4px 0 6px; }
+  .peek .num small { font-size: 14px; font-weight: 300; color: var(--ink3); margin-left: 1px; }
+  .peek .ticks { display: flex; gap: 2px; height: 10px; margin-bottom: 7px; }
+  .peek .ticks i { flex: 1; border-radius: 1px; background: rgba(127,127,140,.22); }
+  .peek .ticks i.on { background: #10b981; }
+  .peek .say { font-size: 11.5px; color: var(--ink3); } .peek .say b { color: var(--ink); font-weight: 600; }
+  .dim::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.06); }
+</style>
+</head>
+<body>
+<h1>Pin iPhone, luôn thấy ở mọi màn hình</h1>
+<p>Vẽ chồng lên ảnh chụp thật của deck. Phương án A thay chấm xanh dưới đồng hồ ở thanh bên trái. Thanh này có ở mọi màn hình, nên pin luôn hiện. Phương án B là một viên nhỏ ở góc trên bên phải khung chính.</p>
+
+<h2>A · Dưới đồng hồ (đề xuất)</h2>
+<div class="row" id="a"></div>
+
+<h2>B · Góc trên phải</h2>
+<div class="row" id="b"></div>
+
+<h2>Các trạng thái (phóng to, phương án A)</h2>
+<div class="row" id="states"></div>
+
+<h2>1 · Đang sạc: vệt sáng chạy qua thanh pin (dừng khi đầy 100%)</h2>
+<div class="row" id="live"></div>
+
+<h2>2 · Rút sạc / pin yếu: báo bằng thông báo sẵn có của deck</h2>
+<div class="row" id="hud"></div>
+
+<h2>3 · Chạm vào pin: ô chi tiết mở ra khoảng 2 giây</h2>
+<div class="row" id="peek"></div>
+
+<script>
+const bolt = '<svg class="bolt" viewBox="0 0 7 10"><path d="M4 0 0 5.6h2.6L2 10l5-6H4.2z"/></svg>';
+const batt = (cls, lvl, state = '') =>
+  `<div class="${cls} ${state}"><span class="glyph"><i style="--lvl:${lvl}%"></i></span>${state === 'charging' ? bolt : ''}<span class="pct">${lvl}%</span></div>`;
+const phone = (theme, inner) => `<div class="phone ${theme}">${inner}</div>`;
+document.getElementById('a').innerHTML =
+  `<figure>${phone('light', batt('batt-a', 78))}<figcaption>Sáng · 78%</figcaption></figure>
+   <figure>${phone('dark', batt('batt-a', 78))}<figcaption>Tối · 78%</figcaption></figure>`;
+document.getElementById('b').innerHTML =
+  `<figure>${phone('light', batt('batt-b', 78))}<figcaption>Sáng · 78%</figcaption></figure>
+   <figure>${phone('dark', batt('batt-b', 78))}<figcaption>Tối · 78%</figcaption></figure>`;
+const states = [
+  ['light', 78, '', 'Bình thường'], ['light', 100, 'charging', 'Đang sạc (tia xanh)'],
+  ['light', 18, 'warn', 'Dưới 20%: cam'], ['dark', 8, 'low', 'Dưới 10%, rút sạc: đỏ'],
+];
+document.getElementById('states').innerHTML = states.map(([t, l, s, c]) =>
+  `<figure><div class="crop"><div class="zoom phone ${t}" style="border-radius:0;box-shadow:none">${batt('batt-a', l, s)}</div></div><figcaption>${c}</figcaption></figure>`).join('');
+
+const zoomed = (t, inner, cap) => `<figure><div class="crop"><div class="zoom phone ${t}" style="border-radius:0;box-shadow:none">${inner}</div></div><figcaption>${cap}</figcaption></figure>`;
+document.getElementById('live').innerHTML = zoomed('light', batt('batt-a', 64, 'charging'), 'Sáng · đang sạc 64%')
+  + zoomed('dark', batt('batt-a', 64, 'charging'), 'Tối · đang sạc 64%')
+  + zoomed('light', batt('batt-a', 100, 'charging full'), 'Đầy: vệt sáng dừng, chỉ còn tia xanh');
+const glyph = (l, f) => `<span class="glyph" style="--fill:${f}"><i style="--lvl:${l}%"></i></span>`;
+document.getElementById('hud').innerHTML =
+  `<figure>${phone('light', batt('batt-a', 78) + `<div class="hud">${glyph(78, '#1c1c22')}<span><b>iPhone đã rút sạc</b> · 78%</span></div>`)}<figcaption>Rút cáp: báo ngay một lần</figcaption></figure>
+   <figure>${phone('dark', batt('batt-a', 10, 'low') + `<div class="hud">${glyph(10, '#ef4444')}<span><b>Pin 10%</b> · cắm sạc iPhone</span></div>`)}<figcaption>Chạm mốc 20% và 10%: mỗi mốc báo một lần</figcaption></figure>`;
+const ticks = l => Array.from({ length: 20 }, (_, i) => `<i class="${(i + .5) / 20 <= l / 100 ? 'on' : ''}"></i>`).join('');
+const peek = (l, cap, say, red) => `<div class="peek"><div class="cap">${cap}</div><div class="num">${l}<small>%</small></div>
+  <div class="ticks" ${red ? 'style="--x:1"' : ''}>${ticks(l)}</div><div class="say">${say}</div></div>`;
+document.getElementById('peek').innerHTML =
+  `<figure>${phone('light dim', batt('batt-a', 64, 'charging') + peek(64, 'iPhone · đang sạc', '<b>Đầy sau ~35 phút</b>'))}<figcaption>Đang sạc</figcaption></figure>
+   <figure>${phone('dark dim', batt('batt-a', 78) + peek(78, 'iPhone · rút sạc', '<b>Còn khoảng 3 giờ</b>'))}<figcaption>Rút sạc · lúc mới rút sẽ ghi "đang tính…"</figcaption></figure>`;
+</script>
+</body>
+</html>
