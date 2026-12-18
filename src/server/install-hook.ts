@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DECK_CONFIG_FILE, DEFAULT_PORT } from './constants.ts';
 
 const MARK = '/api/hooks/claude/';
 const CONTINUED_EVENTS = ['PostToolUse', 'Stop', 'UserPromptSubmit'];
@@ -44,7 +45,7 @@ export function applyHooks(settings: Settings, port: number, install: boolean): 
 if (import.meta.main) {
   const install = !process.argv.includes('--uninstall');
   const file = path.join(os.homedir(), '.claude', 'settings.json');
-  const port = JSON.parse(fs.readFileSync(path.resolve('config/deck.json'), 'utf8')).port ?? 8788;
+  const port = JSON.parse(fs.readFileSync(path.resolve(DECK_CONFIG_FILE), 'utf8')).port ?? DEFAULT_PORT;
   const current: Settings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
   const next = applyHooks(current, port, install);
   if (fs.existsSync(file)) fs.copyFileSync(file, file + '.phonebox.bak');

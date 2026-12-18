@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import {
+  ANTIGRAVITY_POLL_MS, APPROVAL_TIMEOUT_MS, BATTERY_FILE, CLAUDE_POLL_MS, DECK_CONFIG_FILE, DEFAULT_PORT, ICON_DIR, LOOPBACK,
+  MAX_BODY, MAX_HOOK_BODY, MIME, PUBLIC_DIR, SSE_PING_MS, TOKEN_FILE, WEATHER_POLL_MS, WEATHER_TIMEOUT_MS, WEATHER_URL,
+} from './constants.ts';
 import { ApprovalQueue, hookOutput, type Answer } from './approvals.ts';
 import { AntigravityReader, ClaudeReader } from './quota.ts';
 import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
@@ -24,23 +28,10 @@ type Cmd =
   | { type: 'media'; cmd: 'toggle' | 'next' | 'prev' }
   | { type: 'vp'; value: string };
 
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-};
-const MAX_BODY = 8192;
-// hook input carries the whole tool_input (a Write can hold a large file)
-const MAX_HOOK_BODY = 8 * 1024 * 1024;
-const APPROVAL_TIMEOUT_MS = 120_000;
 // changes on every daemon start; a phone that sees a new one reloads, so page edits reach it without touching the phone
 const BUILD = Date.now().toString(36);
-// the usage endpoint is the one behind Claude Code's /usage: poll it gently
-const CLAUDE_POLL_MS = 3 * 60_000;
-const ANTIGRAVITY_POLL_MS = 60_000;
-const WEATHER_POLL_MS = 15 * 60_000;
-const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-export function loadToken(file = path.resolve('data/token')): string {
+export function loadToken(file = path.resolve(TOKEN_FILE)): string {
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
   const token = crypto.randomBytes(16).toString('hex');
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -97,8 +88,8 @@ export function createCockpit(opts: {
 }) {
   const { cfg, token } = opts;
   const mac = opts.mac ?? new MacBridge();
-  const publicDir = path.resolve(opts.publicDir ?? 'public');
-  const iconDir = path.resolve(opts.iconDir ?? 'data/icons');
+  const publicDir = path.resolve(opts.publicDir ?? PUBLIC_DIR);
+  const iconDir = path.resolve(opts.iconDir ?? ICON_DIR);
   const iconJobs = new Map<string, Promise<boolean>>();
   const clients = new Set<http.ServerResponse>();
   const appByBundle = new Map(cfg.apps.map(a => [a.bundleId, a.id]));
@@ -114,7 +105,7 @@ export function createCockpit(opts: {
   const broadcast = (event: string, data: unknown) => clients.forEach(c => send(c, event, data));
   // the iPhone's last Shortcuts report, replayed to each new page; `at` lets the page tell a replay from a new report
   // kept on disk so a daemon restart (every deploy) does not blank the deck until the next plug or unplug
-  const batteryFile = path.resolve('data/battery.json');
+  const batteryFile = path.resolve(BATTERY_FILE);
   let battery: (Battery & { at: number }) | null = null;
   try {
     const saved = JSON.parse(fs.readFileSync(batteryFile, 'utf8'));
@@ -162,7 +153,7 @@ export function createCockpit(opts: {
   async function pollWeather() {
     if (!cfg.weather) return;
     const { lat, lon } = cfg.weather;
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`, { signal: AbortSignal.timeout(10_000) });
+    const r = await fetch(`${WEATHER_URL}?latitude=${lat}&longitude=${lon}&current=temperature_2m`, { signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS) });
     const t = (await r.json())?.current?.temperature_2m;
     if (typeof t === 'number') patch({ tempC: Math.round(t) });
   }
@@ -376,7 +367,7 @@ export function createCockpit(opts: {
   }
 
   // keep SSE connections alive through Wi-Fi power saving
-  const ping = setInterval(() => clients.forEach(c => c.write(': ping\n\n')), 15_000);
+  const ping = setInterval(() => clients.forEach(c => c.write(': ping\n\n')), SSE_PING_MS);
 
   function close() {
     [...timers, ping].forEach(clearInterval);
@@ -388,11 +379,11 @@ export function createCockpit(opts: {
 }
 
 if (import.meta.main) {
-  const cfg: DeckConfig = JSON.parse(fs.readFileSync(path.resolve('config/deck.json'), 'utf8'));
+  const cfg: DeckConfig = JSON.parse(fs.readFileSync(path.resolve(DECK_CONFIG_FILE), 'utf8'));
   const token = loadToken();
   const mac = new MacBridge();
   await mac.ensureHelper();
-  const port = Number(process.env.PORT) || cfg.port || 8788;
+  const port = Number(process.env.PORT) || cfg.port || DEFAULT_PORT;
   const { server } = createCockpit({ cfg, token, mac });
   server.listen(port, '0.0.0.0', () => {
     console.log(`\n  PhoneBox Mac is running\n`);

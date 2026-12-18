@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
+import { ANTIGRAVITY_REQUEST_TIMEOUT_MS, CLAUDE_FETCH_TIMEOUT_MS, CLAUDE_USAGE_URL } from './constants.ts';
+import { num, obj, str, type Obj } from './lib/guards.ts';
 import { run, type Runner } from './mac.ts';
 
 export interface Limit { used: number; resetsAt: string | null }
@@ -15,11 +17,6 @@ export interface ClaudeQuota {
 export interface AgRow { label: string; left: number; resetsAt: string | null; gated: boolean }
 export interface AgGroup { group: string; rows: AgRow[] }
 export interface AntigravityQuota { plan: string; groups: AgGroup[]; running: boolean; error: string | null; updatedAt: number | null }
-
-type Obj = Record<string, unknown>;
-const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {});
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const str = (v: unknown) => (typeof v === 'string' ? v : null);
 
 // ---------------- Claude ----------------
 
@@ -48,7 +45,6 @@ export function parseClaudeUsage(body: unknown): Pick<ClaudeQuota, 'session' | '
   };
 }
 
-const CLAUDE_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 
 export class ClaudeReader {
   private runner: Runner;
@@ -90,7 +86,7 @@ export class ClaudeReader {
     try {
       const res = await fetch(CLAUDE_USAGE_URL, {
         headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(CLAUDE_FETCH_TIMEOUT_MS),
       });
       if (res.status === 429 || res.status === 503) {
         // asking again before Retry-After only keeps the limit in place
@@ -151,7 +147,7 @@ export function parseAntigravity(body: unknown): AgGroup[] {
 function postLoopback(url: string, csrf: string): Promise<unknown> {
   return new Promise(resolve => {
     const req = https.request(url, {
-      method: 'POST', timeout: 3000,
+      method: 'POST', timeout: ANTIGRAVITY_REQUEST_TIMEOUT_MS,
       // the language server uses a self-signed certificate; only ever sent to 127.0.0.1
       rejectUnauthorized: false,
       headers: { 'Content-Type': 'application/json', 'X-Codeium-Csrf-Token': csrf, 'Connect-Protocol-Version': '1' },

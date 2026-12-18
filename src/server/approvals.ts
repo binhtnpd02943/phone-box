@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { MAX_DETAIL, MAX_DIFF_LINES, MAX_LINE } from './constants.ts';
+import { cut, obj, str } from './lib/guards.ts';
 
 /** What the phone sends back. `mac` hands the prompt back to Claude Code's own UI. */
 export interface Answer { decision: 'allow' | 'deny' | 'mac'; always?: boolean; answers?: Record<string, string> }
@@ -26,16 +28,12 @@ export interface Card {
 /** What the waiting hook needs to build its reply. */
 export interface Reply { answer: Answer; toolInput: Record<string, unknown>; suggestions: unknown[] }
 
-const MAX_DETAIL = 300;
-const MAX_DIFF_LINES = 12;
-const MAX_LINE = 160;
-const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
-const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+// the shared str returns null; these call sites want ''
+const strOf = (v: unknown) => str(v) ?? '';
 
 export function describeTool(tool: string, input: unknown): string {
   const i = obj(input);
-  const text = str(i.command) || str(i.file_path) || str(i.url) || str(i.pattern) || str(i.description)
+  const text = strOf(i.command) || strOf(i.file_path) || strOf(i.url) || strOf(i.pattern) || strOf(i.description)
     || (Object.keys(i).length ? JSON.stringify(i) : tool);
   return text.slice(0, MAX_DETAIL);
 }
@@ -55,7 +53,7 @@ export function riskOf(tool: string, input: unknown): Risk {
   if (['WebFetch', 'WebSearch'].includes(tool)) return 'network';
   if (['Read', 'Glob', 'Grep', 'LS', 'AskUserQuestion'].includes(tool)) return 'read';
   if (tool !== 'Bash') return 'exec';
-  const cmd = str(obj(input).command);
+  const cmd = strOf(obj(input).command);
   if (DANGER.some(re => re.test(cmd))) return 'danger';
   if (NETWORK.test(cmd)) return 'network';
   if (WRITE.test(cmd)) return 'write';
@@ -67,9 +65,9 @@ const lines = (s: string) => s.split('\n').filter((l, i, a) => l || i < a.length
 /** A short -/+ preview of an Edit/Write/MultiEdit request. */
 export function diffOf(tool: string, input: unknown): DiffLine[] {
   const i = obj(input);
-  const pairs: Array<[string, string]> = tool === 'Edit' ? [[str(i.old_string), str(i.new_string)]]
-    : tool === 'MultiEdit' && Array.isArray(i.edits) ? i.edits.map(e => [str(obj(e).old_string), str(obj(e).new_string)] as [string, string])
-    : tool === 'Write' ? [['', str(i.content)]] : [];
+  const pairs: Array<[string, string]> = tool === 'Edit' ? [[strOf(i.old_string), strOf(i.new_string)]]
+    : tool === 'MultiEdit' && Array.isArray(i.edits) ? i.edits.map(e => [strOf(obj(e).old_string), strOf(obj(e).new_string)] as [string, string])
+    : tool === 'Write' ? [['', strOf(i.content)]] : [];
   const out: DiffLine[] = pairs.flatMap(([a, b]) => [
     ...lines(a).map(text => ({ op: '-' as const, text })), ...lines(b).map(text => ({ op: '+' as const, text })),
   ]);
@@ -80,10 +78,10 @@ export function diffOf(tool: string, input: unknown): DiffLine[] {
 export function questionsOf(input: unknown): Question[] {
   const qs = obj(input).questions;
   if (!Array.isArray(qs)) return [];
-  return qs.slice(0, 4).map(q => obj(q)).filter(q => str(q.question)).map(q => ({
-    question: cut(str(q.question), 300), header: cut(str(q.header), 40), multiSelect: q.multiSelect === true,
+  return qs.slice(0, 4).map(q => obj(q)).filter(q => strOf(q.question)).map(q => ({
+    question: cut(strOf(q.question), 300), header: cut(strOf(q.header), 40), multiSelect: q.multiSelect === true,
     options: (Array.isArray(q.options) ? q.options : []).slice(0, 6).map(o => obj(o))
-      .filter(o => str(o.label)).map(o => ({ label: cut(str(o.label), 80), description: cut(str(o.description), 200) })),
+      .filter(o => strOf(o.label)).map(o => ({ label: cut(strOf(o.label), 80), description: cut(strOf(o.description), 200) })),
   }));
 }
 
@@ -93,7 +91,7 @@ export function alwaysLabel(suggestions: unknown[]): string {
     if (s.type === 'setMode' && s.mode === 'acceptEdits') return 'Yes, allow all edits this session';
     if (s.type === 'addRules' && Array.isArray(s.rules)) {
       const r = obj(s.rules[0]);
-      const what = str(r.ruleContent) || str(r.toolName);
+      const what = strOf(r.ruleContent) || strOf(r.toolName);
       if (what) return `Yes, and don’t ask again for ${cut(what, 80)}`;
     }
     if (s.type === 'addDirectories') return 'Yes, and allow this folder';
@@ -145,8 +143,8 @@ export class ApprovalQueue {
 
   /** Resolves with the phone's answer, or null (timeout / withdrawn / "answer on Mac") so Claude Code asks itself. */
   request(input: HookInput, timeoutMs: number, signal?: AbortSignal): Promise<Reply | null> {
-    const tool = str(input.tool_name) || 'Tool';
-    const cwd = str(input.cwd);
+    const tool = strOf(input.tool_name) || 'Tool';
+    const cwd = strOf(input.cwd);
     const toolInput = obj(input.tool_input);
     const risk = riskOf(tool, toolInput);
     const kind: Kind = tool === 'Bash' ? 'bash' : tool === 'AskUserQuestion' ? 'question'
@@ -160,8 +158,8 @@ export class ApprovalQueue {
       const timer = setTimeout(() => this.finish(id, null), timeoutMs);
       signal?.addEventListener('abort', () => this.finish(id, null), { once: true });
       this.cards.push({
-        id, tool, kind, risk, session: str(input.session_id), detail: describeTool(tool, toolInput),
-        description: cut(str(toolInput.description), 200), project: cwd ? path.basename(cwd) : '', cwd,
+        id, tool, kind, risk, session: strOf(input.session_id), detail: describeTool(tool, toolInput),
+        description: cut(strOf(toolInput.description), 200), project: cwd ? path.basename(cwd) : '', cwd,
         diff: kind === 'edit' ? diffOf(tool, toolInput) : [], questions: kind === 'question' ? questionsOf(toolInput) : [],
         always: alwaysLabel(suggestions), createdAt: now, expiresAt: now + timeoutMs, toolInput, suggestions,
         done: r => { clearTimeout(timer); resolve(r); },
@@ -186,10 +184,10 @@ export class ApprovalQueue {
    * PostToolUse withdraws the card of that same request, Stop / UserPromptSubmit every card of the session.
    */
   withdraw(event: HookInput): number {
-    const session = str(event.session_id);
+    const session = strOf(event.session_id);
     if (!session) return 0;
-    const sameRequest = str(event.hook_event_name) === 'PostToolUse';
-    const tool = str(event.tool_name);
+    const sameRequest = strOf(event.hook_event_name) === 'PostToolUse';
+    const tool = strOf(event.tool_name);
     const detail = describeTool(tool, event.tool_input);
     const hits = this.cards.filter(c => c.session === session && (!sameRequest || (c.tool === tool && c.detail === detail)));
     // PostToolUse ends one request: two identical pending ones are told apart by age

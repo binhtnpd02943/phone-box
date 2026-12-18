@@ -3,14 +3,15 @@ import { existsSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-
-const ICON_PX = 192;
-const ICON_TIMEOUT_MS = 15_000;
+import {
+  HELPER_BIN, HELPER_SRC, ICON_PX, ICON_TIMEOUT_MS, LATENCY_TIMEOUT_MS, RUN_TIMEOUT_MS,
+  SCREENCAPTURE_TIMEOUT_MS, SHORTCUT_TIMEOUT_MS, SWIFTC_TIMEOUT_MS,
+} from './constants.ts';
 
 export type ExecResult = { ok: boolean; stdout: string; stderr: string };
 export type Runner = (cmd: string, args: string[], timeoutMs?: number) => Promise<ExecResult>;
 
-export const run: Runner = (cmd, args, timeoutMs = 5000) =>
+export const run: Runner = (cmd, args, timeoutMs = RUN_TIMEOUT_MS) =>
   new Promise(resolve => {
     execFile(cmd, args, { timeout: timeoutMs }, (err, stdout, stderr) =>
       resolve({ ok: !err, stdout: String(stdout), stderr: String(stderr || err?.message || '') }));
@@ -77,8 +78,8 @@ export interface MacState {
   media: Media | null; tempC: number | null;
 }
 
-const HELPER = path.resolve('bin/mac-helper');
-const HELPER_SRC = path.resolve('src/server/mac-helper.swift');
+const HELPER = path.resolve(HELPER_BIN);
+const HELPER_SOURCE = path.resolve(HELPER_SRC);
 
 export class MacBridge {
   private lastMic = 80;
@@ -93,8 +94,8 @@ export class MacBridge {
 
   async ensureHelper() {
     // rebuilt when the Swift source is newer than the binary (a new helper command was added)
-    if (existsSync(HELPER) && statSync(HELPER).mtimeMs >= statSync(HELPER_SRC).mtimeMs) return true;
-    const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SRC, '-o', HELPER], 120_000);
+    if (existsSync(HELPER) && statSync(HELPER).mtimeMs >= statSync(HELPER_SOURCE).mtimeMs) return true;
+    const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SOURCE, '-o', HELPER], SWIFTC_TIMEOUT_MS);
     if (!r.ok) console.error('[mac-helper] compile failed:', r.stderr);
     return r.ok;
   }
@@ -142,7 +143,7 @@ export class MacBridge {
   }
 
   /** TCP connect time to a public anycast host; null when offline. */
-  latency(host = '1.1.1.1', port = 443, timeoutMs = 2000): Promise<number | null> {
+  latency(host = '1.1.1.1', port = 443, timeoutMs = LATENCY_TIMEOUT_MS): Promise<number | null> {
     return new Promise(resolve => {
       const t0 = performance.now();
       const s = net.connect({ host, port, timeout: timeoutMs }, () => { s.destroy(); resolve(Math.round(performance.now() - t0)); });
@@ -225,7 +226,7 @@ end tell`;
       }
       case 'screenshot':
         // Interactive: the user drags a region on the Mac, so don't wait for it.
-        this.runner('/usr/sbin/screencapture', ['-ic'], 120_000);
+        this.runner('/usr/sbin/screencapture', ['-ic'], SCREENCAPTURE_TIMEOUT_MS);
         return { ok: true, message: 'Drag a region on your Mac' };
       case 'sound-settings': {
         // shortcut: opens Sound settings instead of cycling devices; upgrade with a CoreAudio setter in mac-helper.
@@ -237,7 +238,7 @@ end tell`;
         return { ok: r.ok, message: r.ok ? `Opened ${a.name}` : `Could not open ${a.target}` };
       }
       case 'shortcut': {
-        const r = await this.runner('/usr/bin/shortcuts', ['run', a.shortcut ?? a.name], 60_000);
+        const r = await this.runner('/usr/bin/shortcuts', ['run', a.shortcut ?? a.name], SHORTCUT_TIMEOUT_MS);
         return { ok: r.ok, message: r.ok ? `Ran Shortcut “${a.shortcut}”` : `Create Shortcut “${a.shortcut}” in the Shortcuts app` };
       }
       case 'shell': {
