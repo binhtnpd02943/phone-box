@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MacBridge, parseLsappinfo, parsePids, parseVolumeSettings, type Runner } from '../src/server/mac.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { HELPER_SRC } from '../src/server/constants.ts';
+import { MacBridge, type Runner } from '../src/server/mac/bridge.ts';
+import { parseLsappinfo, parseMedia, parsePids, parseVolumeSettings } from '../src/server/mac/parse.ts';
 
 const LIST = ` 1) "loginwindow" ASN:0x0-0x1001:
     bundleID="com.apple.loginwindow"
@@ -56,8 +60,7 @@ test('launch reports a missing app instead of throwing', async () => {
   assert.deepEqual(r, { ok: false, message: 'Figma chưa được cài trên Mac' });
 });
 
-test('parseMedia reads a tab-separated player line and rejects idle players', async () => {
-  const { parseMedia } = await import('../src/server/mac.ts');
+test('parseMedia reads a tab-separated player line and rejects idle players', () => {
   assert.deepEqual(parseMedia('Spotify\tplaying\tMidnight City\tM83\tHurry Up\t138\t243\thttps://i.scdn.co/image/x'), {
     player: 'Spotify', playing: true, title: 'Midnight City', artist: 'M83', album: 'Hurry Up', pos: 138, dur: 243, art: 'https://i.scdn.co/image/x',
   });
@@ -73,4 +76,8 @@ test('media() only asks a player that lsappinfo already saw running (never launc
   assert.equal(calls.length, 0);
   await mac.media(['com.apple.Music']);
   assert.match(calls[0][1], /application "Music"/);
+});
+
+test('the Swift helper source is where the bridge compiles it from', () => {
+  assert.ok(fs.existsSync(path.resolve(HELPER_SRC)));
 });

@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DECK_CONFIG_FILE, TOKEN_FILE } from './constants.ts';
-import type { ActionConfig, AppConfig } from './mac.ts';
+import type { ActionConfig, AppConfig } from './mac/bridge.ts';
 
 export interface DeckConfig {
   port: number;

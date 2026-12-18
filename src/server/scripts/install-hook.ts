@@ -2,12 +2,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DECK_CONFIG_FILE, DEFAULT_PORT } from './constants.ts';
+import { APPROVAL_TIMEOUT_MS, DECK_CONFIG_FILE, DEFAULT_PORT } from '../constants.ts';
 
 const MARK = '/api/hooks/claude/';
 const CONTINUED_EVENTS = ['PostToolUse', 'Stop', 'UserPromptSubmit'];
-// the daemon waits 120s for a tap; give curl and Claude Code a margin past that
-const PERMISSION_TIMEOUT_S = 135;
+// the daemon waits for a tap; give curl and Claude Code a margin past that
+const PERMISSION_TIMEOUT_S = APPROVAL_TIMEOUT_MS / 1000 + 15;
 
 type HookEntry = { type: string; command: string; timeout?: number };
 type Group = { matcher?: string; hooks?: HookEntry[] };

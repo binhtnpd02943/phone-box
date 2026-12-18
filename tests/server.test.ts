@@ -6,8 +6,10 @@ import path from 'node:path';
 import { createCockpit } from '../src/server/app.ts';
 import { parseBattery, parseCmd } from '../src/server/commands.ts';
 import { tokenMatches, type DeckConfig } from '../src/server/config.ts';
-import { MacBridge, type Runner } from '../src/server/mac.ts';
-import type { AntigravityReader, ClaudeReader } from '../src/server/quota.ts';
+import { MacBridge } from '../src/server/mac/bridge.ts';
+import type { Runner } from '../src/server/mac/bridge.ts';
+import type { AntigravityReader } from '../src/server/quota/antigravity.ts';
+import type { ClaudeReader } from '../src/server/quota/claude.ts';
 
 const cfg: DeckConfig = {
   port: 0,

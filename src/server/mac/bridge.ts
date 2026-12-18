@@ -1,12 +1,14 @@
+// The Mac side of the deck: runs macOS tools (lsappinfo, osascript, the Swift helper) and reports what they say.
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
-import path from 'node:path';
 import {
-  HELPER_BIN, HELPER_SRC, ICON_PX, ICON_TIMEOUT_MS, LATENCY_TIMEOUT_MS, RUN_TIMEOUT_MS,
+  DEFAULT_KILL_PORT, HELPER_BIN, HELPER_SRC, ICON_PX, ICON_TIMEOUT_MS, LATENCY_TIMEOUT_MS, RUN_TIMEOUT_MS,
   SCREENCAPTURE_TIMEOUT_MS, SHORTCUT_TIMEOUT_MS, SWIFTC_TIMEOUT_MS,
-} from './constants.ts';
+} from '../constants.ts';
+import { MEDIA_CMD, type MediaCmd } from '../commands.ts';
+import { PLAYERS, clampPct, parseLsappinfo, parseMedia, parsePids, parseVolumeSettings, type Media } from './parse.ts';
 
 export type ExecResult = { ok: boolean; stdout: string; stderr: string };
 export type Runner = (cmd: string, args: string[], timeoutMs?: number) => Promise<ExecResult>;
@@ -24,52 +26,6 @@ export interface ActionConfig {
   command?: string; cwd?: string; port?: number; shortcut?: string; target?: string;
 }
 
-// ---------- parsers (pure, tested) ----------
-
-/** `lsappinfo list` + `lsappinfo front` -> running bundle ids and the frontmost one. */
-export function parseLsappinfo(list: string, front: string) {
-  const running: string[] = [];
-  let frontId: string | null = null;
-  const frontAsn = front.match(/ASN:[0-9a-fx-]+/i)?.[0];
-  for (const block of list.split(/\n\s*\d+\) /)) {
-    const id = block.match(/bundleID="([^"]+)"/)?.[1];
-    if (!id) continue;
-    running.push(id);
-    if (frontAsn && block.includes(frontAsn + ':')) frontId = id;
-  }
-  return { running, frontId };
-}
-
-/** `get volume settings` -> "output volume:72, input volume:100, alert volume:100, output muted:false" */
-export function parseVolumeSettings(s: string) {
-  const num = (k: string) => Number(s.match(new RegExp(k + ':(\\d+)'))?.[1] ?? NaN);
-  return { output: num('output volume'), input: num('input volume'), muted: /output muted:true/.test(s) };
-}
-
-export const parsePids = (s: string) =>
-  [...new Set(s.split(/\s+/).filter(x => /^\d+$/.test(x)).map(Number))];
-
-export interface Media {
-  player: string; playing: boolean; title: string; artist: string; album: string; pos: number; dur: number; art: string | null;
-}
-
-/** "Spotify<TAB>playing<TAB>title<TAB>artist<TAB>album<TAB>pos<TAB>dur<TAB>artUrl" -> Media, null when idle. */
-export function parseMedia(line: string): Media | null {
-  const [player, st, title, artist, album, pos, dur, art] = line.trim().split('\t');
-  if (!title || (st !== 'playing' && st !== 'paused')) return null;
-  return { player, playing: st === 'playing', title, artist: artist ?? '', album: album ?? '', pos: Number(pos) || 0, dur: Number(dur) || 0, art: art || null };
-}
-
-const PLAYERS: Record<string, { name: string; durDivisor: number; art: string }> = {
-  'com.spotify.client': { name: 'Spotify', durDivisor: 1000, art: 'artwork url of t' },
-  'com.apple.Music': { name: 'Music', durDivisor: 1, art: '""' },
-};
-
-export const clampPct = (v: unknown, min = 0, max = 100) =>
-  Math.round(Math.min(max, Math.max(min, Number(v))));
-
-// ---------- bridge ----------
-
 export interface MacState {
   running: string[]; front: string | null;
   vol: number; micMuted: boolean;
@@ -77,9 +33,6 @@ export interface MacState {
   cpu: number; ip: string; ms: number | null;
   media: Media | null; tempC: number | null;
 }
-
-const HELPER = path.resolve(HELPER_BIN);
-const HELPER_SOURCE = path.resolve(HELPER_SRC);
 
 export class MacBridge {
   private lastMic = 80;
@@ -94,8 +47,8 @@ export class MacBridge {
 
   async ensureHelper() {
     // rebuilt when the Swift source is newer than the binary (a new helper command was added)
-    if (existsSync(HELPER) && statSync(HELPER).mtimeMs >= statSync(HELPER_SOURCE).mtimeMs) return true;
-    const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SOURCE, '-o', HELPER], SWIFTC_TIMEOUT_MS);
+    if (existsSync(HELPER_BIN) && statSync(HELPER_BIN).mtimeMs >= statSync(HELPER_SRC).mtimeMs) return true;
+    const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SRC, '-o', HELPER_BIN], SWIFTC_TIMEOUT_MS);
     if (!r.ok) console.error('[mac-helper] compile failed:', r.stderr);
     return r.ok;
   }
@@ -114,7 +67,7 @@ export class MacBridge {
   }
 
   async helperStatus(): Promise<{ bri: number | null; thermal: number; out: string }> {
-    const r = await this.runner(HELPER, ['status']);
+    const r = await this.runner(HELPER_BIN, ['status']);
     try {
       const j = JSON.parse(r.stdout);
       return { bri: typeof j.bri === 'number' ? Math.round(j.bri * 100) : null, thermal: j.thermal ?? 0, out: j.out ?? 'Audio' };
@@ -166,16 +119,16 @@ end tell`;
     return r.ok ? parseMedia(r.stdout) : null;
   }
 
-  async mediaControl(player: string, cmd: 'toggle' | 'next' | 'prev') {
+  async mediaControl(player: string, cmd: MediaCmd) {
     if (!Object.values(PLAYERS).some(p => p.name === player)) return false;
-    const verb = { toggle: 'playpause', next: 'next track', prev: 'previous track' }[cmd];
+    const verb = { [MEDIA_CMD.TOGGLE]: 'playpause', [MEDIA_CMD.NEXT]: 'next track', [MEDIA_CMD.PREV]: 'previous track' }[cmd];
     return (await this.runner('/usr/bin/osascript', ['-e', `tell application "${player}" to ${verb}`])).ok;
   }
 
   /** Writes the app's own icon as a square PNG; false when the app is not installed. */
   async appIcon(bundleId: string, outFile: string): Promise<boolean> {
     if (!(await this.ensureHelper())) return false;
-    return (await this.runner(HELPER, ['icon', bundleId, String(ICON_PX), outFile], ICON_TIMEOUT_MS)).ok;
+    return (await this.runner(HELPER_BIN, ['icon', bundleId, String(ICON_PX), outFile], ICON_TIMEOUT_MS)).ok;
   }
 
   async launch(app: AppConfig) {
@@ -188,7 +141,7 @@ end tell`;
   }
 
   async setBrightness(pct: number) {
-    const r = await this.runner(HELPER, ['bri', String(clampPct(pct, 5) / 100)]);
+    const r = await this.runner(HELPER_BIN, ['bri', String(clampPct(pct, 5) / 100)]);
     return r.ok;
   }
 
@@ -221,7 +174,7 @@ end tell`;
         return { ok: true, message: micMuted ? 'Microphone Muted' : 'Microphone Live', micMuted };
       }
       case 'kill-port': {
-        const pids = await this.killPort(a.port ?? 3000);
+        const pids = await this.killPort(a.port ?? DEFAULT_KILL_PORT);
         return { ok: true, message: pids.length ? `Freed :${a.port} (PID ${pids.join(', ')})` : `Nothing listening on :${a.port}` };
       }
       case 'screenshot':

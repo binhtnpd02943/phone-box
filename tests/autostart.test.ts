@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LABEL, plist } from '../src/server/autostart.ts';
+import { LABEL, plist } from '../src/server/scripts/autostart.ts';
 
 test('plist runs the daemon from the repo with the given node and keeps it alive', () => {
   const p = plist('/Users/me/.nvm/versions/node/v24/bin/node', '/Users/me/Projects/phone-box');

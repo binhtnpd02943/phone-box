@@ -1,7 +1,7 @@
 // The phone's command vocabulary: wire values, and validation of untrusted command bodies and battery reports.
 import { obj } from './lib/guards.ts';
-import { clampPct } from './mac.ts';
-import type { Answer } from './approvals.ts';
+import { clampPct } from './mac/parse.ts';
+import { DECISION, type Answer, type Decision } from './approvals/types.ts';
 import type { DeckConfig } from './config.ts';
 
 export const COMMAND = { APP: 'app', ACTION: 'action', VOLUME: 'volume', BRIGHTNESS: 'brightness', PROMPT: 'prompt', MEDIA: 'media', VP: 'vp' } as const;
@@ -44,10 +44,10 @@ export function parseCmd(raw: unknown, cfg: DeckConfig): Cmd | null {
   if (c.type === COMMAND.ACTION && cfg.actions.some(a => a.id === c.id)) return { type: COMMAND.ACTION, id: c.id as string };
   if ((c.type === COMMAND.VOLUME || c.type === COMMAND.BRIGHTNESS) && Number.isFinite(c.value))
     return { type: c.type, value: clampPct(c.value) };
-  if (c.type === COMMAND.PROMPT && typeof c.id === 'string' && (c.decision === 'allow' || c.decision === 'deny' || c.decision === 'mac')) {
+  if (c.type === COMMAND.PROMPT && typeof c.id === 'string' && Object.values(DECISION).includes(c.decision as Decision)) {
     const answers = c.answers === undefined ? undefined : stringMap(c.answers);
     if (answers === null) return null;
-    return { type: COMMAND.PROMPT, id: c.id, answer: { decision: c.decision, ...(c.always === true ? { always: true } : {}), ...(answers ? { answers } : {}) } };
+    return { type: COMMAND.PROMPT, id: c.id, answer: { decision: c.decision as Decision, ...(c.always === true ? { always: true } : {}), ...(answers ? { answers } : {}) } };
   }
   if (c.type === COMMAND.MEDIA && Object.values(MEDIA_CMD).includes(c.cmd as MediaCmd)) return { type: COMMAND.MEDIA, cmd: c.cmd as MediaCmd };
   if (c.type === COMMAND.VP && typeof c.value === 'string') return { type: COMMAND.VP, value: c.value.replace(/[^\w@.,:\- x]/g, '').slice(0, 200) };

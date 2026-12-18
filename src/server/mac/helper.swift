@@ -1,4 +1,4 @@
-// Native bits macOS exposes no CLI for. Compiled once to bin/mac-helper by src/server/mac.ts.
+// Native bits macOS exposes no CLI for. Compiled once to bin/mac-helper by src/server/mac/bridge.ts.
 //   mac-helper status      -> {"bri":0.8,"thermal":0,"out":"MacBook Pro Speakers"}
 //   mac-helper bri 0.64    -> sets built-in display brightness (0...1)
 //   mac-helper icon <bundle id> <px> <out.png> -> the app's own icon artwork, cropped to its shape

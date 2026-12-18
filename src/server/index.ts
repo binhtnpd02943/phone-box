@@ -1,7 +1,7 @@
 // Daemon entry (the launchd plist runs this file): load config, start the cockpit, print the pairing URL.
 import { DEFAULT_PORT } from './constants.ts';
 import { loadDeckConfig, loadToken } from './config.ts';
-import { MacBridge } from './mac.ts';
+import { MacBridge } from './mac/bridge.ts';
 import { createCockpit } from './app.ts';
 
 if (import.meta.main) {

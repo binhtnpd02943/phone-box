@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAntigravity, parseAntigravityProcesses, parseClaudeUsage, planName } from '../src/server/quota.ts';
+import { parseClaudeUsage, planName } from '../src/server/quota/claude.ts';
+import { parseAntigravity, parseAntigravityProcesses } from '../src/server/quota/antigravity.ts';
 
 test('parseClaudeUsage reads session, weekly and a model-scoped weekly limit', () => {
   const q = parseClaudeUsage({
@@ -75,7 +76,7 @@ test('parseAntigravity ignores unknown shapes instead of inventing healthy quota
 });
 
 test('AntigravityReader finds the CSRF token in the environment of Antigravity 2.4x', async () => {
-  const { AntigravityReader } = await import('../src/server/quota.ts');
+  const { AntigravityReader } = await import('../src/server/quota/antigravity.ts');
   const calls: string[] = [];
   const reader = new AntigravityReader(async (cmd, args) => {
     calls.push([cmd, ...args].join(' '));

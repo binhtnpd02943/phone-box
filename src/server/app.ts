@@ -3,12 +3,14 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {
-  ANTIGRAVITY_POLL_MS, APPROVAL_TIMEOUT_MS, BATTERY_FILE, CLAUDE_POLL_MS, ICON_DIR, LOOPBACK,
-  MAX_BODY, MAX_HOOK_BODY, PUBLIC_DIR, SSE_PING_MS, WEATHER_POLL_MS, WEATHER_TIMEOUT_MS, WEATHER_URL,
+  ANTIGRAVITY_POLL_MS, APPROVAL_TIMEOUT_MS, BATTERY_FILE, CLAUDE_POLL_MS, DEFAULT_POLL_MS, ICON_DIR, LOOPBACK,
+  MAX_BODY, MAX_HOOK_BODY, PUBLIC_DIR, SSE_PING_MS, SSE_RETRY_MS, WEATHER_POLL_MS, WEATHER_TIMEOUT_MS, WEATHER_URL,
 } from './constants.ts';
-import { ApprovalQueue, hookOutput } from './approvals.ts';
-import { AntigravityReader, ClaudeReader } from './quota.ts';
-import { MacBridge, type MacState } from './mac.ts';
+import { ApprovalQueue, hookOutput } from './approvals/queue.ts';
+import { DECISION } from './approvals/types.ts';
+import { AntigravityReader } from './quota/antigravity.ts';
+import { ClaudeReader } from './quota/claude.ts';
+import { MacBridge, type MacState } from './mac/bridge.ts';
 import { COMMAND, parseBattery, parseCmd, type Battery, type Cmd } from './commands.ts';
 import { tokenMatches, type DeckConfig } from './config.ts';
 import { createStaticServer } from './static.ts';
@@ -95,7 +97,7 @@ export function createCockpit(opts: {
     patch({ ip: mac.lanIp(), ms: await mac.latency() });
   }
   const safe = (fn: () => Promise<void>) => () => { if (clients.size) fn().catch(e => console.error('[poll]', e.message)); };
-  const base = opts.pollMs ?? 1000;
+  const base = opts.pollMs ?? DEFAULT_POLL_MS;
   const timers = [
     setInterval(safe(pollApps), base),
     setInterval(safe(pollSystem), base * 2),
@@ -125,7 +127,7 @@ export function createCockpit(opts: {
         return { ok: true, message: `Volume ${cmd.value}%` };
       case COMMAND.PROMPT: {
         const ok = approvals.resolve(cmd.id, cmd.answer);
-        const done = { allow: 'Approved · Claude Code continues', deny: 'Denied', mac: 'Answer it on the Mac' }[cmd.answer.decision];
+        const done = { [DECISION.ALLOW]: 'Approved · Claude Code continues', [DECISION.DENY]: 'Denied', [DECISION.MAC]: 'Answer it on the Mac' }[cmd.answer.decision];
         return { ok, message: ok ? done : 'Already answered' };
       }
       case COMMAND.VP:
@@ -161,7 +163,6 @@ export function createCockpit(opts: {
       req.on('error', reject);
     });
   }
-
 
   /** A configured app's real Mac icon, extracted once and cached. Not secret, so no token. */
   async function serveIcon(id: string, req: http.IncomingMessage, res: http.ServerResponse) {
@@ -204,7 +205,7 @@ export function createCockpit(opts: {
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-        res.write('retry: 1500\n\n');
+        res.write(`retry: ${SSE_RETRY_MS}\n\n`);
         clients.add(res);
         const vp = (url.searchParams.get('vp') ?? '').replace(/[^\w@.,:\- x]/g, '').slice(0, 200);
         const who = `${req.socket.remoteAddress} ${/iPhone/.test(req.headers['user-agent'] ?? '') ? '(iPhone)' : ''}${vp ? ` [${vp}]` : ''}`;

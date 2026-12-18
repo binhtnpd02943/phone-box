@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ApprovalQueue, alwaysLabel, describeTool, diffOf, hookOutput, questionsOf, riskOf } from '../src/server/approvals.ts';
+import { ApprovalQueue, hookOutput } from '../src/server/approvals/queue.ts';
+import { alwaysLabel, describeTool, diffOf, questionsOf } from '../src/server/approvals/cards.ts';
+import { riskOf } from '../src/server/approvals/risk.ts';
+import { KIND, RISK } from '../src/server/approvals/types.ts';
+import { BATTERY_STATE } from '../src/server/commands.ts';
 
 const bash = (command: string, session = 's1', extra: Record<string, unknown> = {}) => ({
   session_id: session, cwd: '/Users/mac/Projects/phone-box', tool_name: 'Bash', tool_input: { command, description: 'why' }, ...extra,
@@ -135,4 +139,10 @@ test('answering in the terminal withdraws only the matching card of that session
   assert.equal(q.list().length, 1);
   q.resolve(q.list()[0].id, { decision: 'allow' });
   assert.ok(await other);
+});
+
+test('enumeration values are the wire strings the phone reads', () => {
+  assert.deepEqual(Object.values(RISK), ['danger', 'network', 'write', 'read', 'exec']);
+  assert.deepEqual(Object.values(KIND), ['bash', 'edit', 'question', 'tool']);
+  assert.deepEqual(Object.values(BATTERY_STATE), ['unplugged', 'charging', 'full']);
 });

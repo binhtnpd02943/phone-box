@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyHooks } from '../src/server/install-hook.ts';
+import { applyHooks } from '../src/server/scripts/install-hook.ts';
 
 const userHook = { matcher: 'Bash', hooks: [{ type: 'command', command: 'my-lint.sh' }] };
 
