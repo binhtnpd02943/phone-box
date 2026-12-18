@@ -84,6 +84,20 @@ test('static files cannot escape the public dir', async () => {
   } finally { await c.close(); }
 });
 
+test('static files are gzipped and revalidate to 304 when unchanged (the phone is on slow Wi-Fi)', async () => {
+  const c = await start(okRunner);
+  try {
+    const first = await fetch(`${c.base}/`, { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get('content-encoding'), 'gzip');
+    assert.ok((await first.text()).length > 0); // fetch inflates it
+    const since = first.headers.get('last-modified');
+    assert.ok(since);
+    const again = await fetch(`${c.base}/`, { headers: { 'If-Modified-Since': since! } });
+    assert.equal(again.status, 304);
+  } finally { await c.close(); }
+});
+
 test('event stream sends the initial state to a paired phone', async () => {
   const c = await start(okRunner);
   try {

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { ApprovalQueue, hookOutput, type Answer } from './approvals.ts';
 import { AntigravityReader, ClaudeReader } from './quota.ts';
 import { MacBridge, clampPct, type ActionConfig, type AppConfig, type MacState } from './mac.ts';
@@ -238,14 +239,24 @@ export function createCockpit(opts: {
     });
   }
 
-  function serveStatic(pathname: string, res: http.ServerResponse) {
+  // the phone sits on slow, lossy Wi-Fi: every load revalidates (304 when unchanged) and text goes gzipped
+  const gzipped = new Map<string, { mtime: number; body: Buffer }>();
+  function serveStatic(pathname: string, req: http.IncomingMessage, res: http.ServerResponse) {
     const file = path.resolve(publicDir, '.' + (pathname === '/' ? '/index.html' : decodeURIComponent(pathname)));
     if (!file.startsWith(publicDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end('Not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    fs.createReadStream(file).pipe(res);
+    const stat = fs.statSync(file), modified = stat.mtime.toUTCString();
+    const headers: http.OutgoingHttpHeaders = { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', 'Last-Modified': modified };
+    if (req.headers['if-modified-since'] === modified) return res.writeHead(304, headers).end();
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? '')) || !/\.(html|js|css|json|svg)$/.test(file)) {
+      res.writeHead(200, headers);
+      return fs.createReadStream(file).pipe(res);
+    }
+    let z = gzipped.get(file);
+    if (!z || z.mtime !== stat.mtimeMs) gzipped.set(file, z = { mtime: stat.mtimeMs, body: zlib.gzipSync(fs.readFileSync(file)) });
+    res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': z.body.length, Vary: 'Accept-Encoding' }).end(z.body);
   }
 
   /** A configured app's real Mac icon, extracted once and cached. Not secret, so no token. */
@@ -271,7 +282,7 @@ export function createCockpit(opts: {
     if (process.env.PB_DEBUG) console.log(`[req] ${req.socket.remoteAddress} ${req.method} ${url.pathname}`);
     const icon = url.pathname.match(/^\/icons\/([\w-]+)\.png$/);
     if (icon) return serveIcon(icon[1], req, res);
-    if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, res);
+    if (!url.pathname.startsWith('/api/')) return serveStatic(url.pathname, req, res);
     if (url.pathname.startsWith('/api/hooks/claude/')) return handleHook(url.pathname, req, res);
 
     const given = (req.headers['x-pb-token'] as string | undefined) ?? url.searchParams.get('t');
