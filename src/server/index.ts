@@ -304,6 +304,7 @@ export function createCockpit(opts: {
         const b = parseBattery(url.searchParams);
         if (!b) return json(res, 400, { ok: false, message: 'Need level (0-100) and state (unplugged, charging or full)' });
         battery = { ...b, at: Date.now() };
+        console.log(`[battery] ${b.level}% ${b.state} from ${req.socket.remoteAddress}`);
         broadcast('battery', battery);
         return json(res, 200, { ok: true });
       }
@@ -314,6 +315,7 @@ export function createCockpit(opts: {
         if (!fs.existsSync(file)) return json(res, 404, { ok: false, message: 'Shortcut not built yet' });
         const name = sc[1] === 'charging' ? 'PhoneBox sac' : 'PhoneBox rut sac';
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}.shortcut"`, 'Cache-Control': 'no-store' });
+        console.log(`[battery] shortcut ${sc[1]} sent to ${req.socket.remoteAddress}`);
         return res.end(fs.readFileSync(file));
       }
       if (req.method === 'POST' && url.pathname === '/api/cmd') {
