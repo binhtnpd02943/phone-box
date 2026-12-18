@@ -112,7 +112,14 @@ export function createCockpit(opts: {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const broadcast = (event: string, data: unknown) => clients.forEach(c => send(c, event, data));
   // the iPhone's last Shortcuts report, replayed to each new page; `at` lets the page tell a replay from a new report
+  // kept on disk so a daemon restart (every deploy) does not blank the deck until the next plug or unplug
+  const batteryFile = path.resolve('data/battery.json');
   let battery: (Battery & { at: number }) | null = null;
+  try {
+    const saved = JSON.parse(fs.readFileSync(batteryFile, 'utf8'));
+    const b = parseBattery(new URLSearchParams({ level: String(saved.level), state: String(saved.state) }));
+    if (b && Number.isFinite(saved.at)) battery = { ...b, at: saved.at };
+  } catch { /* no report yet */ }
 
   function patch(next: Partial<MacState>) {
     const changed = Object.fromEntries(
@@ -304,6 +311,7 @@ export function createCockpit(opts: {
         const b = parseBattery(url.searchParams);
         if (!b) return json(res, 400, { ok: false, message: 'Need level (0-100) and state (unplugged, charging or full)' });
         battery = { ...b, at: Date.now() };
+        fs.writeFile(batteryFile, JSON.stringify(battery), e => e && console.error('[battery] could not save', e.message));
         console.log(`[battery] ${b.level}% ${b.state} from ${req.socket.remoteAddress}`);
         broadcast('battery', battery);
         return json(res, 200, { ok: true });
