@@ -1030,13 +1030,16 @@
         // EXPANDED 154px CONSOLE: Full Clock/MacBook Touch Zone + Real-Life 3D Icons + Labels!
         box.innerHTML = `
           <div class="px-1.5 py-1 rounded-[11px] hover:bg-[var(--nav-hover)] transition-colors">
-            <div class="flex items-baseline gap-1 whitespace-nowrap">
-              <span id="clock-hm" class="text-[25px] leading-none font-semibold tracking-[-0.035em] tabular">${c.hh}:${c.mm}</span>
-              <span id="clock-s" class="text-xs font-mono font-medium tabular text-[#f97316]">:${c.ss}</span>
+            <div class="flex items-center justify-between gap-1 whitespace-nowrap">
+              <div class="flex items-baseline gap-1">
+                <span id="clock-hm" class="text-[25px] leading-none font-semibold tracking-[-0.035em] tabular">${c.hh}:${c.mm}</span>
+                <span id="clock-s" class="text-xs font-mono font-medium tabular text-[#f97316]">:${c.ss}</span>
+              </div>
+              ${state.battery ? batteryGlyph(state.battery, 'line') : ''}
             </div>
             <div class="flex items-center gap-1.5 text-xs font-mono mt-1 whitespace-nowrap" style="color: var(--ink-3)">
-              ${batteryGlyph(state.battery, 'line')}
-              <span>${state.battery ? 'iPhone' : 'MacBook Pro'}</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_5px_rgba(16,185,129,0.7)] shrink-0"></span>
+              <span>MacBook Pro</span>
             </div>
           </div>
 
