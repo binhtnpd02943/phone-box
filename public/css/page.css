@@ -1,0 +1,467 @@
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ==========================================================================
+       TRUE NATIVE DARK & LIGHT HARDWARE TOKENS
+       ========================================================================== */
+    .theme-dark {
+      --steel-rim: linear-gradient(180deg, #404048 0%, #19191e 38%, #101013 68%, #2f2f37 100%);
+      --steel-hi: rgba(255, 255, 255, 0.25);
+      --side-btn: #2c2c33;
+      --screen-bg: #060608;
+      --screen-gasket: inset 0 0 0 1.5px rgba(0, 0, 0, 0.92);
+
+      --console-bg: #0f0f13;
+      --console-border: rgba(255, 255, 255, 0.085);
+
+      --faceplate-bg: linear-gradient(180deg, #17171d 0%, #101014 100%);
+      --faceplate-border: rgba(255, 255, 255, 0.085);
+      --faceplate-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.55);
+
+      --socket-bg: #040406;
+      --socket-shadow: inset 0 2.5px 5px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.07);
+      --dormant-filter: brightness(0.72) saturate(0.7);
+
+      --strip-bg: linear-gradient(180deg, #0b0b0f 0%, #111117 100%);
+      --strip-border: rgba(255, 255, 255, 0.09);
+      --strip-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+      --strip-divider: rgba(255, 255, 255, 0.08);
+      --strip-hover: rgba(255, 255, 255, 0.045);
+
+      --nav-hover: rgba(255, 255, 255, 0.06);
+      --nav-active-bg: #22222c;
+      --nav-active-border: rgba(255, 255, 255, 0.15);
+      --nav-active-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+      --card-bg: #131318;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --row-bg: #1a1a22;
+      --row-border: rgba(255, 255, 255, 0.06);
+      --track-bg: #262630;
+      --divider: rgba(255, 255, 255, 0.08);
+      --badge-bg: #252532;
+
+      --flap-top: #1a1a20;
+      --flap-bot: #15151a;
+      --flap-border: rgba(255, 255, 255, 0.09);
+      --flap-line: #060608;
+      --dial-bg: #111115;
+      --dial-ring: rgba(255, 255, 255, 0.12);
+
+      --ink-1: #f5f5f7;
+      --ink-2: #a1a1aa;
+      --ink-3: #71717a;
+      --home-bar: rgba(255, 255, 255, 0.18);
+      --hud-bg: rgba(18, 18, 24, 0.95);
+      --hud-ink: #f5f5f7;
+      --hud-border: rgba(255, 255, 255, 0.16);
+    }
+
+    .theme-light {
+      --steel-rim: linear-gradient(180deg, #f3f4f7 0%, #cfd3dd 38%, #bec2ce 68%, #e6e8ee 100%);
+      --steel-hi: rgba(255, 255, 255, 0.95);
+      --side-btn: #c1c5d0;
+      --screen-bg: #eceff4;
+      --screen-gasket: inset 0 0 0 1px rgba(15, 23, 42, 0.10);
+
+      --console-bg: #f8f9fc;
+      --console-border: rgba(15, 23, 42, 0.075);
+
+      --faceplate-bg: linear-gradient(180deg, #fcfcfd 0%, #f1f3f8 100%);
+      --faceplate-border: rgba(15, 23, 42, 0.08);
+      --faceplate-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(15, 23, 42, 0.06);
+
+      --socket-bg: #dce0ea;
+      --socket-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.15), 0 1px 0 #ffffff;
+      --dormant-filter: opacity(0.78) saturate(0.88);
+
+      --strip-bg: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+      --strip-border: rgba(15, 23, 42, 0.085);
+      --strip-shadow: 0 2px 10px rgba(15, 23, 42, 0.05), inset 0 1px 0 #ffffff;
+      --strip-divider: rgba(15, 23, 42, 0.075);
+      --strip-hover: rgba(15, 23, 42, 0.035);
+
+      --nav-hover: rgba(15, 23, 42, 0.045);
+      --nav-active-bg: #ffffff;
+      --nav-active-border: rgba(15, 23, 42, 0.09);
+      --nav-active-shadow: 0 3px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+
+      --card-bg: #ffffff;
+      --card-border: rgba(15, 23, 42, 0.08);
+      --row-bg: #f4f6fa;
+      --row-border: rgba(15, 23, 42, 0.06);
+      --track-bg: #e2e6ef;
+      --divider: rgba(15, 23, 42, 0.08);
+      --badge-bg: #ffffff;
+
+      --flap-top: #ffffff;
+      --flap-bot: #f5f7fb;
+      --flap-border: rgba(15, 23, 42, 0.10);
+      --flap-line: #dce0ea;
+      --dial-bg: #ffffff;
+      --dial-ring: rgba(15, 23, 42, 0.12);
+
+      --ink-1: #0f172a;
+      --ink-2: #475569;
+      --ink-3: #64748b;
+      --home-bar: rgba(15, 23, 42, 0.20);
+      --hud-bg: rgba(255, 255, 255, 0.96);
+      --hud-ink: #0f172a;
+      --hud-border: rgba(15, 23, 42, 0.12);
+    }
+
+    .standby-night {
+      --screen-bg: #000000 !important;
+      --console-bg: #070101 !important;
+      --console-border: rgba(224, 62, 45, 0.16) !important;
+      --nav-active-bg: #1a0404 !important;
+      --nav-active-border: rgba(224, 62, 45, 0.28) !important;
+      --faceplate-bg: #050101 !important;
+      --faceplate-border: rgba(224, 62, 45, 0.18) !important;
+      --card-bg: #0c0202 !important;
+      --card-border: rgba(224, 62, 45, 0.20) !important;
+      --row-bg: #160403 !important;
+      --row-border: rgba(224, 62, 45, 0.15) !important;
+      --flap-top: #120303 !important;
+      --flap-bot: #0c0202 !important;
+      --flap-border: rgba(224, 62, 45, 0.25) !important;
+      --flap-line: #000000 !important;
+      --dial-bg: #0a0202 !important;
+      --dial-ring: rgba(224, 62, 45, 0.28) !important;
+      --track-bg: #260806 !important;
+      --ink-1: #ef4444 !important;
+      --ink-2: #b91c1c !important;
+      --ink-3: #7f1d1d !important;
+      --divider: rgba(224, 62, 45, 0.15) !important;
+    }
+
+    .chassis-outer {
+      background: var(--steel-rim);
+      box-shadow:
+        0 18px 36px -12px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 var(--steel-hi),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+      transition: background 340ms ease;
+    }
+
+    .display-glass {
+      background: var(--screen-bg);
+      color: var(--ink-1);
+      box-shadow: var(--screen-gasket);
+      transition: background-color 320ms ease, color 240ms ease;
+    }
+
+    /* ==========================================================================
+       TOUCH-ZONE COLLAPSIBLE LEFT CONSOLE (154px <-> 58px, ZERO CHEVRON ICON)
+       ========================================================================== */
+    .left-console {
+      width: 154px;
+      background: var(--console-bg);
+      border: 1px solid var(--console-border);
+      cursor: pointer;
+      touch-action: pan-y;
+      transition:
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 120ms ease,
+        background-color 280ms ease,
+        border-color 280ms ease;
+    }
+    .is-collapsed .left-console {
+      width: 58px;
+    }
+    .left-console.zone-pressing {
+      transform: scale(0.985);
+    }
+
+    /* Real-Life 3D Miniature Optical Icon Squircles in Sidebar */
+    .nav-3d-squircle {
+      position: relative;
+      border-radius: 23%;
+      overflow: hidden;
+      box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.18),
+        0 0 0 0.75px rgba(15, 23, 42, 0.10);
+      transition: transform 200ms cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 200ms ease;
+    }
+    .nav-3d-squircle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 23%;
+      background: linear-gradient(160deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,0.14) 100%);
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+    .nav-btn:hover .nav-3d-squircle {
+      transform: scale(1.06) translateY(-0.5px);
+    }
+    .nav-btn:active .nav-3d-squircle {
+      transform: scale(0.93);
+    }
+
+    .deck-faceplate {
+      background: var(--faceplate-bg);
+      border: 1px solid var(--faceplate-border);
+      box-shadow: var(--faceplate-shadow);
+      transition: background 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
+    }
+
+    /* Keys automatically scale up when sidebar collapses! */
+    .key-stage {
+      perspective: 460px;
+      --key-dim: 88px;
+      --key-gap-x: 15px;
+    }
+    .key-pager {
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .key-pager::-webkit-scrollbar { display: none; }
+    .key-page {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .page-dot { width: 5px; height: 5px; border-radius: 9999px; background: var(--ink-3); opacity: .35; transition: all .2s; }
+    .page-dot-on { width: 14px; opacity: .9; background: var(--ink-1); }
+    .is-collapsed .key-stage {
+      --key-dim: 98px;
+      --key-gap-x: 23px;
+    }
+
+    .lcd-socket {
+      position: relative;
+      width: var(--key-dim);
+      height: var(--key-dim);
+      padding: 3.5px;
+      border-radius: 22%;
+      background: var(--socket-bg);
+      box-shadow: var(--socket-shadow);
+      transition:
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 260ms ease;
+    }
+
+    .lcd-socket-front {
+      box-shadow:
+        var(--socket-shadow),
+        0 0 0 2px var(--app-glow, #f97316),
+        0 8px 18px -4px var(--app-glow-soft, rgba(249, 115, 22, 0.42));
+    }
+
+    .lcd-lens {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 19%;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.26),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      transition:
+        transform 180ms cubic-bezier(0.22, 1.35, 0.36, 1),
+        filter 220ms ease,
+        opacity 220ms ease;
+      will-change: transform;
+    }
+
+    .lcd-socket.is-hovering .lcd-lens {
+      transition: transform 60ms linear, filter 160ms ease;
+      filter: brightness(1.04);
+    }
+
+    .lcd-socket.is-pressing .lcd-lens {
+      transform: rotateX(0deg) rotateY(0deg) scale(0.89) translateY(2px) !important;
+      transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* Dark mode: iOS Home Screen feel. Icons sit flat on a charcoal plate, no wells, no glow. */
+    .theme-dark .deck-faceplate { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.05); }
+    .theme-dark .lcd-socket { background: transparent; box-shadow: none; }
+    .theme-dark .lcd-socket-front { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+    .theme-dark .lcd-lens { box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6); }
+    .theme-dark .acrylic-dome { background: none; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
+
+    .lcd-dormant { filter: var(--dormant-filter); }
+    .lcd-socket:hover .lcd-dormant { filter: none; opacity: 1; }
+
+    .acrylic-dome {
+      position: absolute;
+      inset: 0;
+      border-radius: 19%;
+      background:
+        radial-gradient(
+          circle 64px at var(--gx, 30%) var(--gy, 22%),
+          rgba(255, 255, 255, 0.42) 0%,
+          rgba(255, 255, 255, 0.10) 42%,
+          rgba(255, 255, 255, 0) 72%
+        ),
+        linear-gradient(
+          165deg,
+          rgba(255, 255, 255, 0.26) 0%,
+          rgba(255, 255, 255, 0) 38%,
+          rgba(0, 0, 0, 0) 68%,
+          rgba(0, 0, 0, 0.24) 100%
+        );
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    @keyframes sheenSweep {
+      0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0.9; }
+      100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+    }
+    .sheen-flash {
+      position: absolute;
+      top: -10%;
+      left: 0;
+      width: 55%;
+      height: 120%;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.68) 50%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+    }
+    .run-sheen .sheen-flash { animation: sheenSweep 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes haloPulse {
+      0%   { opacity: 0.85; transform: scale(0.94); }
+      100% { opacity: 0; transform: scale(1.18); }
+    }
+    .shock-ring {
+      position: absolute;
+      inset: -2px;
+      border-radius: 23%;
+      border: 2px solid var(--app-glow, #f97316);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .run-sheen .shock-ring { animation: haloPulse 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes keySpringIn {
+      0%   { opacity: 0; transform: scale(0.88) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .key-cascade {
+      opacity: 0;
+      animation: keySpringIn 260ms cubic-bezier(0.20, 1.25, 0.36, 1) forwards;
+    }
+
+    /* StandBy Elements */
+    .flip-card {
+      position: relative;
+      background: linear-gradient(180deg, var(--flap-top) 0%, var(--flap-top) 49.5%, var(--flap-bot) 50.5%, var(--flap-bot) 100%);
+      border: 1px solid var(--flap-border);
+      box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flip-card::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      transform: translateY(-50%);
+      background: var(--flap-line);
+      z-index: 10;
+    }
+
+    .np-art { animation: spinVinyl 20s linear infinite; }
+    .np-paused { animation-play-state: paused; }
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    .vinyl-disc {
+      background:
+        radial-gradient(circle, transparent 32%, rgba(255,255,255,0.035) 33%, transparent 34%, transparent 46%, rgba(255,255,255,0.035) 47%, transparent 48%, transparent 60%, rgba(255,255,255,0.04) 61%, transparent 62%),
+        conic-gradient(from 35deg, #111114 0deg, #27272d 42deg, #111114 88deg, #18181c 180deg, #2a2a32 222deg, #111114 270deg, #111114 360deg);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
+      animation: spinVinyl 5.5s linear infinite;
+    }
+    .vinyl-paused { animation-play-state: paused; }
+    .tonearm {
+      transform-origin: 22px 22px;
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .system-strip {
+      background: var(--strip-bg);
+      border: 1px solid var(--strip-border);
+      box-shadow: var(--strip-shadow);
+      transition: background 280ms ease, border-color 280ms ease;
+    }
+    .strip-cell {
+      transition: background-color 140ms ease;
+      touch-action: none;
+    }
+    .strip-cell:hover { background-color: var(--strip-hover); }
+
+    .hw-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      transition: background-color 260ms ease, border-color 260ms ease;
+    }
+    .hw-row {
+      background: var(--row-bg);
+      border: 1px solid var(--row-border);
+      transition: background-color 260ms ease, border-color 260ms ease;
+    }
+
+    .bar-tween { transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .hud-island {
+      background: var(--hud-bg);
+      color: var(--hud-ink);
+      border: 1px solid var(--hud-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.28);
+      transition: transform 280ms cubic-bezier(0.18, 1.25, 0.32, 1), opacity 200ms ease;
+    }
+    .hud-hide {
+      opacity: 0;
+      transform: translate(-50%, -18px) scale(0.92);
+      pointer-events: none;
+    }
+    .hud-show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* ---------- kiosk: real iPhone full-screen (default; ?frame=1 shows the chassis preview) ---------- */
+    html.kiosk, html.kiosk body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
+    /* the notch, home-bar and status-bar margins take the screen color, so light mode has no black frame */
+    html.kiosk:has(#device-host.theme-light), html.kiosk:has(#device-host.theme-light) body { background: #eceff4; }
+    html.kiosk:has(.standby-night), html.kiosk:has(.standby-night) body { background: #000; }
+    html.kiosk #demo-bar, html.kiosk #spec-footer, html.kiosk #fake-notch, html.kiosk #fake-home,
+    html.kiosk #device-host > .absolute { display: none !important; }
+    html.kiosk #device-host { position: fixed; top: 0; left: 0; margin: 0; padding: 0 !important; transform-origin: 0 0; }
+    html.kiosk .chassis-outer { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+    html.kiosk #glass-root { border-radius: 0 !important; box-shadow: none !important; }
+    html.kiosk #glass-inner { padding: 4px 4px 4px 9px !important; }
+    #safe-probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .key-cascade { animation: none; opacity: 1; }
+      .vinyl-disc, .np-art { animation: none; }
+      .left-console, .lcd-socket { transition: none; }
+    }
