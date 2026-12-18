@@ -41,7 +41,7 @@ function paceRails(used, p, n, labelled) {
 }
 
 function paceVerdict(p, used, short) {
-  if (!p) return { tone: 'calm', html: `Idle <em>· starts on the next prompt</em>` };
+  if (!p) return { tone: 'calm', html: `Idle <em>· ${short ? 'not started' : 'starts on the next prompt'}</em>` };
   if (used >= 100) return { tone: 'hot', html: `Out <em>· refills ${short ? paceDay(p.end) : paceTime(p.end)}</em>` };
   if (p.tone === 'hot') {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
@@ -133,14 +133,9 @@ function paceCol(head, body, anim, delay) {
 /** The AI Quota stage while Antigravity runs: Antigravity left, Claude right. */
 function renderDualPace(ag, cl, accounts, anim) {
   const now = Date.now();
-  // A limit nobody has touched has no window yet; a group of only those collapses to its heading.
-  const untouched = r => !r.gated && r.left === 100 && !r.resetsAt;
   const agBody = ag.buckets.length
-    ? ag.buckets.map(b => b.rows.every(untouched)
-        ? `<div class="pace-group">${esc(b.group)}<span>Untouched</span></div>`
-        : `<div class="pace-group">${esc(b.group)}</div>` + b.rows.map(r => untouched(r)
-          ? `<div class="pace-row-lock">${esc(r.label)}<span>Untouched</span></div>`
-          : paceRow({ label: r.label, used: 100 - r.left, resetsAt: r.resetsAt, gated: r.gated, shown: 'left' }, now)).join('')).join('')
+    ? ag.buckets.map(b => `<div class="pace-group">${esc(b.group)}</div>` + b.rows.map(r =>
+        paceRow({ label: r.label, used: 100 - r.left, resetsAt: r.resetsAt, gated: r.gated, shown: 'left' }, now)).join('')).join('')
     : `<div class="pace-empty">Reading Antigravity quota…</div>`;
   const agHead = `<img src="${REAL_ICONS.antigravity}" alt="" /><b>Antigravity</b><span>${esc(ag.model || '')}</span>
     <div class="pace-end"><span class="pace-live">Live</span></div>`;
