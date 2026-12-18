@@ -207,20 +207,20 @@
 .batt.is-warn { --batt-fill: #f59e0b; }
 .batt.is-low { --batt-fill: #ef4444; color: #ef4444; }
 /* iOS 16 style: the number sits inside the cell; a white copy clipped to the fill keeps it legible over the colour */
-.batt-cell { position: relative; width: 28px; height: 13px; flex: none; border-radius: 4px; overflow: visible;
-  margin-right: 2.5px; /* room for the nub, so cell + nub is what gets centred */
+.batt-cell { position: relative; width: 22px; height: 10.5px; flex: none; border-radius: 3px; overflow: visible;
+  margin-right: 2px; /* room for the nub, so cell + nub is what gets centred */
   background: color-mix(in srgb, var(--ink-3) 28%, transparent); }
-.batt-cell::after { content: ''; position: absolute; right: -2.5px; top: 4px; width: 1.5px; height: 5px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
-.batt-cell i { position: absolute; inset: 0 auto 0 0; width: var(--lvl); border-radius: 4px 0 0 4px; background: var(--batt-fill); overflow: hidden; }
+.batt-cell::after { content: ''; position: absolute; right: -2px; top: 3.25px; width: 1.25px; height: 4px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
+.batt-cell i { position: absolute; inset: 0 auto 0 0; width: var(--lvl); border-radius: 3px 0 0 3px; background: var(--batt-fill); overflow: hidden; }
 .batt-cell b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5px; color: var(--ink-1);
-  font: 700 9.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+  font: 700 7.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
 .batt-cell b.on { color: var(--batt-on, #fff); clip-path: inset(0 calc(100% - var(--lvl)) 0 0); }
 .batt.is-ok { --batt-on: var(--bento-tile, #fff); }
-.batt-bolt { width: 5px; height: 8px; fill: currentColor; flex: none; }
-.batt-cell.is-3 b { font-size: 8.5px; letter-spacing: -.5px; }
+.batt-bolt { width: 4px; height: 6px; fill: currentColor; flex: none; }
+.batt-cell.is-3 b { font-size: 6.75px; letter-spacing: -.4px; }
 .batt-line { padding: 11px 0 11px 6px; }
-.batt-line .batt-cell { width: 31px; height: 14px; }
-.batt-line .batt-cell b { font-size: 10px; }
+.batt-line .batt-cell { width: 24px; height: 11.5px; }
+.batt-line .batt-cell b { font-size: 8px; }
 /* charging: one slow light sweep across the fill, stopped once full */
 @media (prefers-reduced-motion: no-preference) {
   .batt.is-charging:not(.is-still) .batt-cell i::after { content: ''; position: absolute; inset: 0; width: 70%;
