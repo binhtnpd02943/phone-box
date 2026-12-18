@@ -59,7 +59,7 @@ function batteryGlyph(b, size) {
   if (!b) return `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_rgba(16,185,129,0.75)] shrink-0"></span>`;
   const tone = batteryTone(b), still = b.state === 'full' || b.level >= 100;
   return `<button type="button" class="batt batt-${size} is-${tone}${still ? ' is-still' : ''}" data-stop-rail onclick="toggleBatteryPeek(event)"
-      aria-label="iPhone pin ${b.level}%, ${BATT_SAY[b.state]}"><span class="batt-cell"><i style="width:${b.level}%"></i></span>${tone === 'charging' ? battBolt : ''}<span class="batt-pct">${b.level}%</span></button>`;
+      aria-label="iPhone pin ${b.level}%, ${BATT_SAY[b.state]}"><span class="batt-cell" style="--lvl:${b.level}%"><i></i><b aria-hidden="true">${b.level}</b><b class="on" aria-hidden="true">${b.level}</b></span>${tone === 'charging' ? battBolt : ''}</button>`;
 }
 
 function batteryPeekHtml(b, samples) {

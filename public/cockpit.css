@@ -206,14 +206,19 @@
 .batt.is-charging { --batt-fill: #10b981; color: #10b981; }
 .batt.is-warn { --batt-fill: #f59e0b; }
 .batt.is-low { --batt-fill: #ef4444; color: #ef4444; }
-.batt-cell { position: relative; width: 17px; height: 8px; padding: 1px; box-sizing: border-box; flex: none;
-  border: 1.2px solid var(--batt-shell); border-radius: 2.5px; }
-.batt-cell::after { content: ''; position: absolute; right: -3px; top: 1.5px; width: 1.5px; height: 3px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
-.batt-cell i { position: relative; display: block; height: 100%; min-width: 1.5px; border-radius: 1px; background: var(--batt-fill); overflow: hidden; }
-.batt-bolt { width: 6px; height: 9px; fill: currentColor; margin: 0 -1px 0 -1px; flex: none; }
-.batt-pct { font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
-.batt-line .batt-pct { font-size: 11px; font-weight: 600; }
-.batt-line + span { margin-left: 2px; }
+/* iOS 16 style: the number sits inside the cell; a white copy clipped to the fill keeps it legible over the colour */
+.batt-cell { position: relative; width: 27px; height: 13px; flex: none; border-radius: 4px; overflow: visible;
+  background: color-mix(in srgb, var(--ink-3) 28%, transparent); }
+.batt-cell::after { content: ''; position: absolute; right: -2.5px; top: 4px; width: 1.5px; height: 5px; border-radius: 0 1px 1px 0; background: var(--batt-shell); }
+.batt-cell i { position: absolute; inset: 0 auto 0 0; width: var(--lvl); border-radius: 4px 0 0 4px; background: var(--batt-fill); overflow: hidden; }
+.batt-cell b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-1);
+  font: 700 9.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.batt-cell b.on { color: var(--batt-on, #fff); clip-path: inset(0 calc(100% - var(--lvl)) 0 0); }
+.batt.is-ok { --batt-on: var(--bento-tile, #fff); }
+.batt-bolt { width: 7px; height: 10px; fill: currentColor; margin-left: 1px; flex: none; }
+.batt-line .batt-cell { width: 30px; height: 14px; }
+.batt-line .batt-cell b { font-size: 10px; }
+.batt-line + span { margin-left: 3px; }
 /* charging: one slow light sweep across the fill, stopped once full */
 @media (prefers-reduced-motion: no-preference) {
   .batt.is-charging:not(.is-still) .batt-cell i::after { content: ''; position: absolute; inset: 0; width: 70%;
