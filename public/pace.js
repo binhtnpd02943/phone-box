@@ -119,9 +119,10 @@ function paceRow({ label, used, resetsAt, gated, shown }, now) {
   const num = shown === 'left' ? 100 - used : used;
   return `
     <div class="pace-row">
-      <div class="pace-row-top"><span class="pace-row-lbl">${esc(label)}</span><span class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</span></div>
-      <div class="b-thin pace-row-num">${num}<small>%</small></div>
+      <div class="pace-row-lbl">${esc(label)}</div>
+      <div class="b-thin pace-row-num">${num}<small>%</small><span>${shown}</span></div>
       <div class="pace-inst">${paceRails(used, p, 30, false)}</div>
+      <div class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</div>
     </div>`;
 }
 
@@ -132,22 +133,22 @@ function paceCol(head, body, anim, delay) {
 /** The AI Quota stage while Antigravity runs: Antigravity left, Claude right. */
 function renderDualPace(ag, cl, accounts, anim) {
   const now = Date.now();
-  // An unused limit gets one line; a group of only those collapses to its heading.
-  const untouched = r => !r.gated && r.left === 100;
+  // A limit nobody has touched has no window yet; a group of only those collapses to its heading.
+  const untouched = r => !r.gated && r.left === 100 && !r.resetsAt;
   const agBody = ag.buckets.length
     ? ag.buckets.map(b => b.rows.every(untouched)
         ? `<div class="pace-group">${esc(b.group)}<span>Untouched</span></div>`
         : `<div class="pace-group">${esc(b.group)}</div>` + b.rows.map(r => untouched(r)
-          ? `<div class="pace-row-lock">${esc(r.label)}<span>Untouched · 100%</span></div>`
+          ? `<div class="pace-row-lock">${esc(r.label)}<span>Untouched</span></div>`
           : paceRow({ label: r.label, used: 100 - r.left, resetsAt: r.resetsAt, gated: r.gated, shown: 'left' }, now)).join('')).join('')
     : `<div class="pace-empty">Reading Antigravity quota…</div>`;
   const agHead = `<img src="${REAL_ICONS.antigravity}" alt="" /><b>Antigravity</b><span>${esc(ag.model || '')}</span>
-    <div class="pace-end"><span class="pace-unit">% left</span><span class="pace-live">Live</span></div>`;
+    <div class="pace-end"><span class="pace-live">Live</span></div>`;
 
   const switcher = accounts > 1
     ? `<button class="pace-chip" onclick="state.activeClaudeIdx=(state.activeClaudeIdx+1)%state.claudeAccounts.length;renderStage(false);">${state.activeClaudeIdx + 1}/${accounts}</button>` : '';
   const status = cl.error ? `<span class="pace-live err" title="${esc(cl.error)}">${esc(cl.error)}</span>` : `<span class="pace-live">CLI</span>`;
-  const clHead = `<img src="${REAL_ICONS.claude}" alt="" /><b>${esc(cl.plan)}</b><div class="pace-end"><span class="pace-unit">% used</span>${status}${switcher}</div>`;
+  const clHead = `<img src="${REAL_ICONS.claude}" alt="" /><b>${esc(cl.plan)}</b><div class="pace-end">${status}${switcher}</div>`;
   const clRows = [
     { label: '5-hour limit', used: cl.sessionUsed, resetsAt: cl.sessionAt },
     { label: 'Weekly limit', used: cl.weeklyUsed, resetsAt: cl.weeklyAt },
