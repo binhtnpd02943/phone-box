@@ -156,7 +156,8 @@ test('icons: a configured app gets its icon once, anything else is 404', async (
 test('parseBattery: takes a Shortcuts report, rounds the level, and refuses anything else', () => {
   const q = (s: string) => parseBattery(new URLSearchParams(s));
   assert.deepEqual(q('level=78&state=unplugged'), { level: 78, state: 'unplugged' });
-  assert.deepEqual(q('level=0.64&state=charging'), { level: 64, state: 'charging' }); // Shortcuts may send a fraction
+  assert.deepEqual(q('level=64,5&state=charging'), { level: 65, state: 'charging' }); // a Vietnamese-locale decimal comma
+  assert.deepEqual(q('level=1&state=unplugged'), { level: 1, state: 'unplugged' }); // 0-100 only, never a fraction
   assert.deepEqual(q('level=100&state=full'), { level: 100, state: 'full' });
   assert.equal(q('level=78'), null);
   assert.equal(q('level=abc&state=charging'), null);

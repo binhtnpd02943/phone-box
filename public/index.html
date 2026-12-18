@@ -601,7 +601,7 @@
       standbyNight: false,
       frontApp: 'antigravity',
       cliPrompt: false,
-      battery: null,          // { level, state } from the native shell; null in Safari
+      battery: null,          // { level, state, at } from iOS Shortcuts via the daemon; null until the first report
       batterySamples: [],
       batteryArmed: { 20: true, 10: true },
       cliDone: false,

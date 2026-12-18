@@ -65,11 +65,11 @@ function stringMap(v: unknown): Record<string, string> | null {
 export interface Battery { level: number; state: 'unplugged' | 'charging' | 'full' }
 const BATTERY_STATES = ['unplugged', 'charging', 'full'];
 
-/** An iOS Shortcuts report (`?level=78&state=charging`). The level may come as 0–100 or as a 0–1 fraction. */
+/** An iOS Shortcuts report (`?level=78&state=charging`), level 0–100. A Vietnamese-locale phone may write "64,5". */
 export function parseBattery(q: URLSearchParams): Battery | null {
-  const raw = Number(q.get('level')), state = q.get('state') ?? '';
-  if (!Number.isFinite(raw) || !BATTERY_STATES.includes(state)) return null;
-  const level = Math.round(raw > 0 && raw < 1 ? raw * 100 : raw);
+  const raw = Number((q.get('level') ?? '').replace(',', '.')), state = q.get('state') ?? '';
+  if (q.get('level') === '' || !Number.isFinite(raw) || !BATTERY_STATES.includes(state)) return null;
+  const level = Math.round(raw);
   return level >= 0 && level <= 100 ? { level, state: state as Battery['state'] } : null;
 }
 
@@ -111,7 +111,8 @@ export function createCockpit(opts: {
   const send = (res: http.ServerResponse, event: string, data: unknown) =>
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const broadcast = (event: string, data: unknown) => clients.forEach(c => send(c, event, data));
-  let battery: Battery | null = null; // the iPhone's last Shortcuts report, replayed to each new page
+  // the iPhone's last Shortcuts report, replayed to each new page; `at` lets the page tell a replay from a new report
+  let battery: (Battery & { at: number }) | null = null;
 
   function patch(next: Partial<MacState>) {
     const changed = Object.fromEntries(
@@ -302,8 +303,8 @@ export function createCockpit(opts: {
       if (req.method === 'GET' && url.pathname === '/api/battery') {
         const b = parseBattery(url.searchParams);
         if (!b) return json(res, 400, { ok: false, message: 'Need level (0-100) and state (unplugged, charging or full)' });
-        battery = b;
-        broadcast('battery', b);
+        battery = { ...b, at: Date.now() };
+        broadcast('battery', battery);
         return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/cmd') {

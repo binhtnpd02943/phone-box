@@ -45,14 +45,14 @@ test('batteryAlerts: a mark re-arms after charging back above it, without mutati
 });
 
 test('batteryEstimate: minutes to full or empty from the first and last sample', () => {
-  assert.equal(batteryEstimate([{ t: 0, level: 60 }, { t: 10 * M, level: 70 }], 'charging'), 30);
-  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 60 * M, level: 60 }], 'unplugged'), 180);
+  assert.equal(batteryEstimate([{ t: 0, level: 60 }, { t: 10 * M, level: 70 }], 'charging', 10 * M), 30);
+  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 60 * M, level: 60 }], 'unplugged', 60 * M), 180);
 });
 
 test('batteryEstimate: no guess from one sample, no change, or a change the wrong way', () => {
-  assert.equal(batteryEstimate([{ t: 0, level: 80 }], 'unplugged'), null);
-  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 10 * M, level: 80 }], 'unplugged'), null);
-  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 10 * M, level: 85 }], 'unplugged'), null);
+  assert.equal(batteryEstimate([{ t: 0, level: 80 }], 'unplugged', 0), null);
+  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 10 * M, level: 80 }], 'unplugged', 10 * M), null);
+  assert.equal(batteryEstimate([{ t: 0, level: 80 }, { t: 10 * M, level: 85 }], 'unplugged', 10 * M), null);
 });
 
 test('batteryEstimateText: rounded and worded like the mock', () => {
@@ -61,4 +61,34 @@ test('batteryEstimateText: rounded and worded like the mock', () => {
   assert.equal(batteryEstimateText(180, 'unplugged'), 'Còn khoảng 3 giờ');
   assert.equal(batteryEstimateText(null, 'charging'), 'đang tính…');
   assert.equal(batteryEstimateText(null, 'full'), 'Đã sạc đầy');
+});
+
+test('batteryEstimate: counts down between sparse Shortcuts reports, and gives up once the time has run out', () => {
+  const s = [{ t: 0, level: 95 }, { t: 240 * M, level: 50 }]; // 45% in 4h, so 50% lasts ~267 min from the last report
+  assert.equal(batteryEstimate(s, 'unplugged', 240 * M + 60 * M), 207);
+  assert.equal(batteryEstimate(s, 'unplugged', 240 * M + 300 * M), null);
+});
+
+test('batteryAlerts: unplugging well above a mark re-arms it even without a rising automation', () => {
+  const r = batteryAlerts(b(100, 'charging'), b(100, 'unplugged'), { 20: false, 10: false });
+  assert.deepEqual({ ...r.armed }, { 20: true, 10: true });
+  assert.equal(r.msg, 'iPhone đã rút sạc · 100%');
+});
+
+test('batteryAlerts: a page opened while already low does not toast again (the glyph is already red)', () => {
+  assert.equal(batteryAlerts(null, b(15, 'unplugged'), ARMED()).msg, null);
+});
+
+test('pbBattery: the daemon replaying its last report on reconnect adds no sample and no toast', () => {
+  const toasts: string[] = [];
+  const page: Record<string, any> = { state: { battery: null, batterySamples: [], batteryArmed: ARMED() },
+    flashHud: (m: string) => toasts.push(m), renderConsole: () => {} };
+  vm.runInNewContext(fs.readFileSync('public/battery.js', 'utf8'), page);
+  page.pbBattery({ level: 80, state: 'charging', at: 1000 });
+  page.pbBattery({ level: 80, state: 'unplugged', at: 2000 });
+  page.pbBattery({ level: 80, state: 'unplugged', at: 2000 }); // replay
+  assert.deepEqual(toasts, ['iPhone đã rút sạc · 80%']);
+  assert.equal(page.state.batterySamples.length, 1);
+  page.pbBattery({ level: 100, state: 'charging', at: 3000 });
+  assert.equal(page.state.battery.state, 'full');
 });
