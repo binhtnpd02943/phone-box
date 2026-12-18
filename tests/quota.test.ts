@@ -87,3 +87,12 @@ test('AntigravityReader finds the CSRF token in the environment of Antigravity 2
   assert.equal(q.running, true);
   assert.ok(calls.some(c => c.includes('lsof') && c.includes('-p 77')));
 });
+
+test('parseAntigravity floors remaining so a barely used bucket is not shown as untouched', () => {
+  const g = parseAntigravity({ response: { groups: [{ displayName: 'G', buckets: [
+    { window: 'weekly', remainingFraction: 0.99619234, resetTime: 'a' },
+    { window: '5h', remainingFraction: 0.29, resetTime: 'b' },
+    { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 1 },
+  ] }] } });
+  assert.deepEqual(g[0].rows.map(r => r.left), [99, 29, 100]);
+});

@@ -142,7 +142,8 @@ export function parseAntigravity(body: unknown): AgGroup[] {
       if (b.disabled === true) { rows.push({ label, left: 100, resetsAt: null, gated: true }); continue; }
       const frac = num(obj(b.remaining).remainingFraction) ?? num(b.remainingFraction);
       if (frac == null || frac < 0 || frac > 1) continue; // unknown usage must not look healthy
-      rows.push({ label, left: Math.round(frac * 100), resetsAt: str(b.resetTime), gated: false });
+      // floored: 99.6% left has been used, so it must not read as an untouched 100
+      rows.push({ label, left: Math.floor(frac * 100 + 1e-9), resetsAt: str(b.resetTime), gated: false });
     }
     return { group: str(g.displayName) ?? str(g.name) ?? 'Models', rows };
   }).filter(g => g.rows.length);
