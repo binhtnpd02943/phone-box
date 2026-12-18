@@ -263,6 +263,8 @@ export function createCockpit(opts: {
           apps: cfg.apps.map(({ id, name, glow, tile, icon }) => ({ id, name, glow, tile, icon })),
           actions: cfg.actions.map(({ id, name, glow, icon, kind }) => ({ id, name, glow, icon, kind })),
           agenda: cfg.agenda ?? [],
+          // the phone's own clock may be set to another zone; times on the deck follow the Mac
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
         });
       }
       if (req.method === 'GET' && url.pathname === '/api/events') {

@@ -758,14 +758,17 @@
     }
 
     function getClockParts() {
-      const d = new Date();
+      // wall time in the Mac's zone (MAC_TZ), whatever zone the phone is set to
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: window.MAC_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).map(x => [x.type, x.value]));
+      const h = Number(p.hour), m = Number(p.minute), s = Number(p.second);
       return {
-        hh: String(d.getHours()).padStart(2, '0'),
-        mm: String(d.getMinutes()).padStart(2, '0'),
-        ss: String(d.getSeconds()).padStart(2, '0'),
-        hNum: d.getHours(),
-        mNum: d.getMinutes(),
-        sNum: d.getSeconds()
+        hh: String(h).padStart(2, '0'),
+        mm: String(m).padStart(2, '0'),
+        ss: String(s).padStart(2, '0'),
+        hNum: h,
+        mNum: m,
+        sNum: s
       };
     }
 
@@ -1844,8 +1847,8 @@
     function fmtResetAt(iso, withDay) {
       if (!iso) return '';
       const t = new Date(iso);
-      const time = t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      return withDay ? `${t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${time}` : `Resets at ${time}`;
+      const time = t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: window.MAC_TZ });
+      return withDay ? `${t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: window.MAC_TZ })} · ${time}` : `Resets at ${time}`;
     }
     function agLeft(re) {
       const rows = state.antigravity.buckets.filter(b => re.test(b.group)).flatMap(b => b.rows).filter(r => !r.gated);
@@ -1919,7 +1922,7 @@
     let quotaSeen = '';
     function reportQuota() {
       const cols = [...document.querySelectorAll('.pace-col, .pace-sess')].map(c => c.querySelector('b')?.textContent + ':' + c.querySelectorAll('.pace-row, .pace-row-lock, .pace-group, .pace-inst').length);
-      const v = `quota ag:${state.antigravity.running} groups:${state.antigravity.buckets.length} drawn:${cols.join(',') || 'none'}`;
+      const v = `quota b:${pageBuild} say:${document.querySelector(".pace-say")?.textContent.trim().split(" ")[0]} ag:${state.antigravity.running} groups:${state.antigravity.buckets.length} drawn:${cols.join(',') || 'none'}`;
       if (TOKEN && v !== quotaSeen) { quotaSeen = v; api({ type: 'vp', value: v }); }
     }
     addEventListener('resize', () => { clearTimeout(vpTimer); vpTimer = setTimeout(() => TOKEN && api({ type: 'vp', value: viewportFacts() }), 800); });
@@ -2030,6 +2033,7 @@
         }));
         state.frontApp = null;
         state.agenda = cfg.agenda;
+        if (cfg.tz) window.MAC_TZ = cfg.tz;
         return true;
       } catch {
         return false;

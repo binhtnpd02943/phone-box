@@ -15,8 +15,9 @@ function pacePlan(used, resetsAt, len, now) {
   return { start, end, elapsed, projected, runsOutAt, tone };
 }
 
-const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + paceTime(t);
+// times follow the Mac's zone (MAC_TZ from /api/config), not the phone's clock setting
+const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: globalThis.MAC_TZ });
+const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', timeZone: globalThis.MAC_TZ }) + ' ' + paceTime(t);
 function paceCountdown(ms) {
   const s = Math.max(0, Math.floor(ms / 1e3));
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -43,12 +44,12 @@ function paceRails(used, p, n, labelled) {
 function paceVerdict(p, used, short) {
   const at = t => short ? paceDay(t) : paceTime(t);
   if (!p) return { tone: 'calm', html: `Not started${short ? '' : ' <em>· begins on your next prompt</em>'}` };
-  if (used >= 100) return { tone: 'hot', html: `Out <em>· back ${at(p.end)}</em>` };
+  if (used >= 100) return { tone: 'hot', html: short ? 'Out' : `Out <em>· back ${at(p.end)}</em>` };
   if (p.tone === 'hot') {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
     return { tone: 'hot', html: `Runs out ${at(p.runsOutAt)}${short ? '' : ` <em>· ${Math.floor(m / 60)}h ${m % 60}m early</em>`}` };
   }
-  if (used === 0) return { tone: 'calm', html: `Unused <em>· resets ${at(p.end)}</em>` };
+  if (used === 0) return { tone: 'calm', html: short ? 'Unused' : `Unused <em>· resets ${at(p.end)}</em>` };
   if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· ~${Math.round(p.projected)}% at reset</em>` };
   return { tone: 'calm', html: `${short ? 'On pace' : 'Plenty of room'} <em>· ~${Math.round(p.projected)}% at reset</em>` };
 }
@@ -120,7 +121,7 @@ function paceRow({ label, used, resetsAt, gated, shown }, now) {
   const num = shown === 'left' ? 100 - used : used;
   return `
     <div class="pace-row">
-      <div class="pace-row-lbl">${esc(label)}</div>
+      <div class="pace-row-lbl">${esc(label)}${p ? `<span>${paceDay(p.end)}</span>` : ''}</div>
       <div class="b-thin pace-row-num">${num}<small>%</small><span>${shown}</span></div>
       <div class="pace-inst">${paceRails(used, p, 30, false)}</div>
       <div class="pace-say" style="--tone:var(--pace-${v.tone})">${v.html}</div>

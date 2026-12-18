@@ -194,3 +194,5 @@
 .pace-row-lock { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
 .pace-row-lock span { font-weight: 500; }
 .pace-empty { margin: auto; font-size: 12.5px; color: var(--ink-3); }
+.pace-row-lbl { display: flex; justify-content: space-between; gap: 8px; }
+.pace-row-lbl span { font-weight: 500; color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
