@@ -19,6 +19,7 @@
   .url { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-3); word-break: break-all; margin: 10px 0; }
   button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--ink-1); color: var(--bg);
     font: 600 16px -apple-system, system-ui; cursor: pointer; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 10px; border-radius: 12px; background: var(--go); color: #fff; font-weight: 600; text-decoration: none; }
   button.done { background: var(--go); color: #fff; }
   .note { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; } td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
@@ -28,6 +29,13 @@
 <body>
 <h1>Pin iPhone trên deck</h1>
 <p class="lead">Làm một lần. Hai phím tắt gửi mức pin sang Mac, các tự động hoá chạy chúng khi cắm, rút sạc hoặc pin qua một mốc.</p>
+
+<section>
+  <h2>Cách nhanh: thêm 2 phím tắt làm sẵn</h2>
+  <p class="note" style="margin-top:0">Bấm từng nút, rồi bấm <b>Thêm phím tắt</b>. Nếu Safari hỏi tải về, bấm <b>Tải về</b>, rồi mở tệp trong mục Tải về. Thêm được cả hai thì bỏ qua bước 1 và 2, làm luôn bước 3.</p>
+  <a class="btn" id="add-charging">Thêm "PhoneBox sạc"</a>
+  <a class="btn" id="add-unplugged">Thêm "PhoneBox rút sạc"</a>
+</section>
 
 <section>
   <h2>1 · Phím tắt "PhoneBox sạc"</h2>
@@ -65,7 +73,10 @@
 <script>
   const token = new URLSearchParams(location.search).get('t') || '';
   const link = state => `${location.origin}/api/battery?t=${encodeURIComponent(token)}&state=${state}&level=`;
-  for (const s of ['charging', 'unplugged']) document.getElementById('u-' + s).textContent = link(s);
+  for (const s of ['charging', 'unplugged']) {
+    document.getElementById('u-' + s).textContent = link(s);
+    document.getElementById('add-' + s).href = `/api/shortcut/${s}?t=${encodeURIComponent(token)}`;
+  }
   // http on the LAN is not a secure context, so navigator.clipboard is missing: fall back to a selected textarea
   function copy(text) {
     if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);

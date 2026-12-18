@@ -307,6 +307,15 @@ export function createCockpit(opts: {
         broadcast('battery', battery);
         return json(res, 200, { ok: true });
       }
+      // the signed battery shortcuts (made on the Mac, they carry the token), for the setup page's "add" buttons
+      const sc = url.pathname.match(/^\/api\/shortcut\/(charging|unplugged)$/);
+      if (req.method === 'GET' && sc) {
+        const file = path.resolve('data/shortcuts', `${sc[1]}.shortcut`);
+        if (!fs.existsSync(file)) return json(res, 404, { ok: false, message: 'Shortcut not built yet' });
+        const name = sc[1] === 'charging' ? 'PhoneBox sac' : 'PhoneBox rut sac';
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}.shortcut"`, 'Cache-Control': 'no-store' });
+        return res.end(fs.readFileSync(file));
+      }
       if (req.method === 'POST' && url.pathname === '/api/cmd') {
         const cmd = parseCmd(await readBody(req), cfg);
         if (!cmd) return json(res, 400, { ok: false, message: 'Invalid command' });
