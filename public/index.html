@@ -1824,7 +1824,7 @@
       }
       if (state.mode === 'apps') stage.innerHTML = renderAppsView(animate);
       else if (state.mode === 'macros') stage.innerHTML = renderMacrosView(animate);
-      else if (state.mode === 'quota') { stage.innerHTML = renderQuotaView(animate); reportQuota(); }
+      else if (state.mode === 'quota') { stage.innerHTML = renderQuotaView(animate); paceFit(); reportQuota(); }
       else if (state.mode === 'standby') stage.innerHTML = renderStandbyStage(animate);
       restorePagers();
     }

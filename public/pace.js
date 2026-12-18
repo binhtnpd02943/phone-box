@@ -18,7 +18,8 @@ function pacePlan(used, resetsAt, len, now) {
 // times follow the Mac's zone (MAC_TZ from /api/config), not the phone's clock setting
 const paceTime = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: globalThis.MAC_TZ });
 // "Sat 19/12 18:00": a weekly reset needs its date, not just a weekday
-const paceDate = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: globalThis.MAC_TZ }).replace(',', '') + ' ' + paceTime(t);
+const paceDay = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: globalThis.MAC_TZ }).replace(',', '');
+const paceDate = t => paceDay(t) + ' ' + paceTime(t);
 /** "in 1d 8h", "in 3h 58m", "in 12m" */
 function paceIn(ms) {
   const m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
@@ -55,7 +56,11 @@ function paceVerdict(p, used, short) {
     const m = Math.round((p.end - p.runsOutAt) / 6e4);
     return { tone: 'hot', html: `Runs out ${when(p.runsOutAt)}${short ? '' : ` <em>· ${Math.floor(m / 60)}h ${m % 60}m early</em>`}` };
   }
-  if (short) return { tone: p.tone, html: `${used === 0 ? 'Unused' : p.tone === 'warm' ? 'Tight' : 'On pace'} <em>· resets ${when(p.end)}</em>` };
+  if (short) {
+    // marked parts drop out in order (pr, then pt beside a date, then the whole note) when a narrow row overflows: paceFit
+    const at = weekly ? `<span class="pd">${paceDay(p.end)}</span><span class="pt"> ${paceTime(p.end)}</span>` : `<span class="pt">${paceTime(p.end)}</span>`;
+    return { tone: p.tone, html: `${used === 0 ? 'Unused' : p.tone === 'warm' ? 'Tight' : 'On pace'} <em>· <span class="pr">resets </span>${at}</em>` };
+  }
   if (p.tone === 'warm') return { tone: 'warm', html: `Tight <em>· ~${Math.round(p.projected)}% at reset</em>` };
   return { tone: 'calm', html: `Plenty of room <em>· ~${Math.round(p.projected)}% at reset</em>` };
 }
@@ -110,10 +115,56 @@ function renderClaudePace(cl, accounts, anim) {
     </div>`;
 }
 
+/** Keeps the scale's three labels apart: near either end "now" wins and the start or end time steps aside,
+ *  and "now" itself never pokes past the track. Measured, so it holds at any width, rail state or font. */
+function paceFitScale() {
+  const box = document.querySelector('.pace-scale div');
+  if (!box) return;
+  const [start, now, end] = box.children, gap = 6;
+  if (!now?.classList.contains('now')) return;
+  now.style.transform = '';
+  start.style.visibility = end.style.visibility = '';
+  const b = box.getBoundingClientRect();
+  let n = now.getBoundingClientRect();
+  if (n.left < b.left) now.style.transform = 'none';
+  else if (n.right > b.right) now.style.transform = 'translateX(-100%)';
+  n = now.getBoundingClientRect();
+  if (start.getBoundingClientRect().right + gap > n.left) start.style.visibility = 'hidden';
+  if (end.getBoundingClientRect().left - gap < n.right) end.style.visibility = 'hidden';
+}
+
+/** Short verdicts that overflow their row shed words instead of being cut with "…": first "resets",
+ *  then the time when a date is shown, then the whole note. */
+function paceFitVerdicts() {
+  for (const say of document.querySelectorAll('.pace-say')) {
+    const em = say.querySelector('em');
+    if (!em) continue;
+    for (const el of em.querySelectorAll('span')) el.style.display = '';
+    em.style.display = '';
+    const steps = [em.querySelector('.pr'), em.querySelector('.pd') && em.querySelector('.pt'), em];
+    for (const el of steps) {
+      // em ellipsises inside the flex row, so its own scrollWidth is what shows the cut
+      if (em.scrollWidth <= em.clientWidth + 0.5 && say.scrollWidth <= say.clientWidth + 0.5) break;
+      if (el) el.style.display = 'none';
+    }
+  }
+}
+
+/** A header subtitle (model name, email) that cannot fit whole is left out rather than shown cut. */
+function paceFitWho() {
+  for (const sub of document.querySelectorAll('.pace-who > span')) {
+    sub.style.display = '';
+    if (sub.scrollWidth > sub.clientWidth + 0.5) sub.style.display = 'none';
+  }
+}
+
+function paceFit() { paceFitScale(); paceFitVerdicts(); paceFitWho(); }
+
 /** Called every second by the page clock. */
 function tickPace() {
   const el = document.getElementById('pace-cd');
   if (el) el.textContent = paceCountdown(Number(el.dataset.end) - Date.now());
+  paceFit();
 }
 
 // ---- Both apps live: two columns of compact rows, the same time-vs-used rails ----

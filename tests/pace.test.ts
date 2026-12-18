@@ -47,3 +47,10 @@ test('paceIn counts down in days and hours, then hours and minutes', () => {
   assert.equal(paceIn((3 * 60 + 58) * 6e4), 'in 3h 58m');
   assert.equal(paceIn(12 * 6e4), 'in 12m');
 });
+
+test('paceVerdict: a short weekly verdict marks the parts that can drop out when the row is narrow', () => {
+  const { paceVerdict } = ctx;
+  const p = pacePlan(0, iso(now + 30 * H), 7 * 24 * H, now);
+  const v = paceVerdict(p, 0, true);
+  assert.match(v.html, /^Unused <em>· <span class="pr">resets <\/span><span class="pd">[^<]+<\/span><span class="pt"> \d\d:\d\d<\/span><\/em>$/);
+});
