@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createCockpit, parseBattery, parseCmd, tokenMatches, type DeckConfig } from '../src/server/index.ts';
+import { createCockpit } from '../src/server/app.ts';
+import { parseBattery, parseCmd } from '../src/server/commands.ts';
+import { tokenMatches, type DeckConfig } from '../src/server/config.ts';
 import { MacBridge, type Runner } from '../src/server/mac.ts';
 import type { AntigravityReader, ClaudeReader } from '../src/server/quota.ts';
 
