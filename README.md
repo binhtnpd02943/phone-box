@@ -2,10 +2,17 @@
 
 A spare iPhone X as a Stream Deck for your Mac. It connects over Wi-Fi and needs no app install and no cloud.
 
+## Requirements
+
+- macOS with Node 24+ (`node --version`); it runs the `.ts` files directly, so there is nothing to `npm install`.
+- Xcode Command Line Tools (`xcode-select --install`) for `swiftc`, which builds the brightness helper.
+
 ## Run
 
 ```sh
-npm start        # Node 24+, no npm install needed
+git clone https://github.com/binhtnpd02943/phone-box.git
+cd phone-box
+npm start
 ```
 
 The terminal prints a link like `http://192.168.x.x:8788/?t=<token>`.
@@ -17,6 +24,8 @@ The terminal prints a link like `http://192.168.x.x:8788/?t=<token>`.
 The token is stored in `data/token`. If you delete that file, a new token is created and every paired phone has to open the new link.
 
 To preview with the iPhone frame on the Mac, open `http://localhost:8788/?frame=1&t=<token>`.
+
+On iOS 16 the home-screen web app leaves a 44px strip at the bottom in landscape. The optional native shell in [`ios/`](ios/README.md) fixes that.
 
 ## Start at login
 

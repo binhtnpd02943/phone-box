@@ -1,0 +1,3 @@
+// Copy to Config.xcconfig (git-ignored) and paste the pairing link the daemon prints.
+// "//" starts a comment in xcconfig, hence the $() between the slashes.
+PB_URL = http:/$()/YOUR-MAC.local:8788/?t=YOUR_TOKEN

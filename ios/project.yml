@@ -1,0 +1,40 @@
+# Native shell for the iPhone X: a full-screen WKWebView on the daemon's page.
+# Exists because iOS 16 home-screen web apps launch landscape with a 44px strip the page cannot draw into.
+# Generate with `xcodegen` (see ios/README.md); PhoneBox.xcodeproj is not committed.
+name: PhoneBox
+options:
+  bundleIdPrefix: vn.techzen.phonebox
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: W8MDF8VDKH
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  PhoneBox:
+    type: application
+    platform: iOS
+    sources: [PhoneBox]
+    configFiles:
+      Debug: PhoneBox/Config.xcconfig
+      Release: PhoneBox/Config.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: vn.techzen.phonebox.deck
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: PhoneBox/Info.plist
+    info:
+      path: PhoneBox/Info.plist
+      properties:
+        CFBundleDisplayName: PhoneBox
+        PBURL: $(PB_URL)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: PhoneBox talks to the PhoneBox daemon on your Mac.
