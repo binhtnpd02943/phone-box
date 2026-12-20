@@ -1,8 +1,9 @@
 // The Mac side of the deck: runs macOS tools (lsappinfo, osascript, the Swift helper) and reports what they say.
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
+import path from 'node:path';
 import {
   DEFAULT_KILL_PORT, HELPER_BIN, HELPER_SRC, ICON_PX, ICON_TIMEOUT_MS, LATENCY_TIMEOUT_MS, RUN_TIMEOUT_MS,
   SCREENCAPTURE_TIMEOUT_MS, SHORTCUT_TIMEOUT_MS, SWIFTC_TIMEOUT_MS,
@@ -47,6 +48,7 @@ export class MacBridge {
   async ensureHelper() {
     // rebuilt when the Swift source is newer than the binary (a new helper command was added)
     if (existsSync(HELPER_BIN) && statSync(HELPER_BIN).mtimeMs >= statSync(HELPER_SRC).mtimeMs) return true;
+    mkdirSync(path.dirname(HELPER_BIN), { recursive: true }); // bin/ is git-ignored, so a fresh clone lacks it
     const r = await this.runner('/usr/bin/swiftc', ['-O', HELPER_SRC, '-o', HELPER_BIN], SWIFTC_TIMEOUT_MS);
     if (!r.ok) console.error('[mac-helper] compile failed:', r.stderr);
     return r.ok;
